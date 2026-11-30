@@ -827,7 +827,7 @@ iframe.pdf-frame{flex:1;border:none;background:white}
       <div style="margin-top:.85rem">
         <button class="btn btn-g btn-sm" style="width:100%" onclick="goLand()">← Back to Site</button>
       </div>
-      <div style="margin-top:1rem;font-size:.72rem;color:var(--t3);line-height:1.6">Default password: <code style="color:var(--blue)">nkadmin2025</code><br>Change it after first login in Settings.</div>
+      <div style="margin-top:1rem;font-size:.72rem;color:var(--t3);line-height:1.6">Admin password: <code style="color:var(--blue)">NK 2026</code><br>Change it after first login in Settings.</div>
     </div>
   </div>
 </div>
@@ -1098,7 +1098,7 @@ const DEFAULT_SUBJECTS = {
 };
 
 function seedDB() {
-  if (!db.get('adminPass')) db.set('adminPass', 'nkadmin2025');
+  if (!db.get('adminPass')) db.set('adminPass', 'NK 2026');
   if (!db.get('exams')) db.set('exams', DEFAULT_EXAMS);
   if (!db.get('subjects')) db.set('subjects', DEFAULT_SUBJECTS);
   if (!db.get('batches')) db.set('batches', {});
@@ -1239,7 +1239,7 @@ function logout() {
 // ═══════════════════════════════════════════════════════
 function adminLogin() {
   const pass = document.getElementById('adminPass').value;
-  const stored = db.get('adminPass') || 'nkadmin2025';
+  const stored = db.get('adminPass') || 'NK 2026';
   if (pass === stored) {
     document.getElementById('adminPass').value = '';
     showPage('page-admin');
@@ -1255,7 +1255,7 @@ function changeAdminPass() {
   const old = document.getElementById('cpOld').value;
   const newP = document.getElementById('cpNew').value;
   const conf = document.getElementById('cpConf').value;
-  const stored = db.get('adminPass') || 'nkadmin2025';
+  const stored = db.get('adminPass') || 'NK 2026';
   if (old !== stored) { toast('Current password incorrect', 'error'); return; }
   if (newP.length < 6) { toast('New password must be at least 6 characters', 'error'); return; }
   if (newP !== conf) { toast('Passwords do not match', 'error'); return; }
