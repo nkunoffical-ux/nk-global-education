@@ -1098,7 +1098,8 @@ const DEFAULT_SUBJECTS = {
 };
 
 function seedDB() {
-  if (!db.get('adminPass')) db.set('adminPass', 'NK 2026');
+  const savedPass = db.get('adminPass');
+  if (!savedPass || savedPass === 'nkadmin2025' || savedPass === 'uGTLMApzHQ3*7B') db.set('adminPass', 'NK 2026');
   if (!db.get('exams')) db.set('exams', DEFAULT_EXAMS);
   if (!db.get('subjects')) db.set('subjects', DEFAULT_SUBJECTS);
   if (!db.get('batches')) db.set('batches', {});
