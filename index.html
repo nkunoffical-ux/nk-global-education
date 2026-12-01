@@ -1366,7 +1366,182 @@ body{background:var(--bg);color:var(--t1)}
 // ── UTILS ──
 const db = {
   get: k => { try { return JSON.parse(localStorage.getItem('nkge3_' + k)); } catch { return null; } },
-  set: (k, v) => { localStorage.setItem('nkge3_' + k, JSON.stringify(v)); },
+  set: (k, v) => {
+    localStorage.setItem('nkge3_' + k, JSON.stringify(v));
+    try { CLOUD.queue(k, v); } catch (e) {}
+  },
+};
+
+// ═══════════════════════════════════════════════════════
+// CLOUD STORAGE — Vercel Blob (state + PDF/video files)
+// localStorage stays as the fast offline cache. Every change is pushed to
+// the cloud in the background, and a fresh device pulls the cloud copy on boot.
+// ═══════════════════════════════════════════════════════
+const CLOUD = {
+  token: 'ae79b342d3c29bbbd6e90c597596987c6b18c8d69e0519af',
+  ready: false,
+  online: false,
+  cloudWasEmpty: false,
+  pending: {},
+  timer: null,
+
+  headers() {
+    return { 'content-type': 'application/json', 'x-nk-token': this.token };
+  },
+
+  async boot() {
+    try {
+      const res = await fetch('/api/state', {
+        headers: { 'x-nk-token': this.token },
+        cache: 'no-store',
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      const cloud = data.state || {};
+      const keys = Object.keys(cloud);
+
+      // A hydrated cloud copy wins over this device's stale cache. Device-only
+      // keys (offline videos) are never overwritten.
+      keys.forEach(k => {
+        if (k === 'offlineVids' || k.startsWith('_')) return;
+        try { localStorage.setItem('nkge3_' + k, JSON.stringify(cloud[k])); } catch (e) {}
+      });
+
+      this.online = true;
+      this.cloudWasEmpty = keys.length === 0;
+      return { ok: true, count: keys.length };
+    } catch (error) {
+      console.warn('Cloud sync unavailable:', error);
+      this.online = false;
+      return { ok: false, error: error.message };
+    }
+  },
+
+  start() {
+    this.ready = true;
+
+    // Restore any writes that failed while the device was offline.
+    try {
+      const queued = JSON.parse(localStorage.getItem('nkge3__cloudQueue') || '{}');
+      if (queued && typeof queued === 'object') this.pending = queued;
+    } catch (e) {}
+
+    if (this.cloudWasEmpty) this.pushAll();
+    else this.flush();
+
+    window.addEventListener('online', () => {
+      this.flush();
+      document.dispatchEvent(new CustomEvent('nk-cloud-status', { detail: { online: true } }));
+    });
+    window.addEventListener('offline', () => {
+      this.online = false;
+      document.dispatchEvent(new CustomEvent('nk-cloud-status', { detail: { online: false } }));
+    });
+  },
+
+  queue(key, value) {
+    if (!this.ready) return;
+    if (!key || key === 'offlineVids' || key.startsWith('_')) return;
+
+    this.pending[key] = value;
+    try { localStorage.setItem('nkge3__cloudQueue', JSON.stringify(this.pending)); } catch (e) {}
+
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.flush(), 450);
+  },
+
+  async flush() {
+    if (!this.ready) return;
+    const keys = Object.keys(this.pending);
+    if (!keys.length) return;
+
+    const batch = {};
+    keys.forEach(k => { batch[k] = this.pending[k]; });
+    this.pending = {};
+    clearTimeout(this.timer);
+
+    try {
+      const res = await fetch('/api/state', {
+        method: 'POST',
+        headers: this.headers(),
+        body: JSON.stringify({ updates: batch }),
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+
+      this.online = true;
+      if (!Object.keys(this.pending).length) localStorage.removeItem('nkge3__cloudQueue');
+      document.dispatchEvent(new CustomEvent('nk-cloud-status', {
+        detail: { online: true, saved: Object.keys(batch).length },
+      }));
+    } catch (error) {
+      // Put failed writes back; newer values already in pending win.
+      Object.keys(batch).forEach(k => { if (!(k in this.pending)) this.pending[k] = batch[k]; });
+      try { localStorage.setItem('nkge3__cloudQueue', JSON.stringify(this.pending)); } catch (e) {}
+      this.online = false;
+      document.dispatchEvent(new CustomEvent('nk-cloud-status', {
+        detail: { online: false, error: error.message },
+      }));
+    }
+  },
+
+  // First run against an empty cloud store: upload everything this device has.
+  async pushAll() {
+    const updates = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const storageKey = localStorage.key(i);
+      if (!storageKey || !storageKey.startsWith('nkge3_')) continue;
+      const key = storageKey.slice('nkge3_'.length);
+      if (key === '_cloudQueue' || key === 'offlineVids' || key.startsWith('_')) continue;
+      try { updates[key] = JSON.parse(localStorage.getItem(storageKey)); } catch (e) {}
+    }
+    if (!Object.keys(updates).length) return;
+
+    try {
+      const res = await fetch('/api/state', {
+        method: 'POST',
+        headers: this.headers(),
+        body: JSON.stringify({ updates }),
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      this.online = true;
+    } catch (error) {
+      console.warn('Initial cloud upload failed:', error);
+      this.online = false;
+    }
+  },
+
+  // Upload a PDF/video/image file to Vercel Blob and return its public URL.
+  async upload(file, folder) {
+    if (!file) throw new Error('No file selected');
+    const mod = await import('https://cdn.jsdelivr.net/npm/@vercel/blob@2.9.0/client/+esm');
+    if (!mod || typeof mod.upload !== 'function') throw new Error('Cloud upload library failed to load');
+
+    const safeName = String(file.name || 'file').replace(/[^a-zA-Z0-9._-]/g, '_');
+    const pathname = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
+
+    const uploaded = await mod.upload(pathname, file, {
+      access: 'public',
+      handleUploadUrl: '/api/blob-upload',
+      headers: { 'x-nk-token': this.token },
+      multipart: file.size > 8 * 1024 * 1024,
+    });
+
+    return uploaded.url;
+  },
+
+  async remove(url) {
+    if (!url || !/^https?:\/\//i.test(url)) return false;
+    try {
+      const res = await fetch('/api/blob-delete', {
+        method: 'POST',
+        headers: this.headers(),
+        body: JSON.stringify({ url }),
+      });
+      return res.ok;
+    } catch (error) {
+      return false;
+    }
+  },
 };
 const uid = () => '_' + Math.random().toString(36).slice(2, 9);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -2244,6 +2419,8 @@ function showPdfInOverlay(title, url, downloadName, linkUrl) {
 }
 async function getStoredPdfUrl(storageId) {
   if (!storageId) return null;
+  // New uploads are stored in Vercel Blob and saved as a public URL.
+  if (/^https?:\/\//i.test(storageId)) return storageId;
   if (!IDB.db) { try { await IDB.open(); } catch (e) { return null; } }
   try {
     const rec = await IDB.getPDF(storageId);
@@ -3093,7 +3270,7 @@ function handleVidFile(input) {
   tmpVid.src = _vidFileUrl;
 }
 
-function saveVideo() {
+async function saveVideo() {
   const examId = document.getElementById('uvExam').value;
   const batchId = document.getElementById('uvBatch').value;
   const subjId = document.getElementById('uvSubj').value;
@@ -3117,8 +3294,20 @@ function saveVideo() {
   const batches = (db.get('batches') || {})[examId] || [];
   const batch = batches.find(b => b.id === batchId);
 
-  const finalUrl = _vidFileUrl || urlInput;
-  const isYoutube = urlInput && (urlInput.includes('youtube.com') || urlInput.includes('youtu.be')) && !_vidFileUrl;
+  const isYoutube = !!(urlInput && (urlInput.includes('youtube.com') || urlInput.includes('youtu.be')));
+  let finalUrl = urlInput;
+
+  // Upload the actual video file to cloud storage so it survives reloads and
+  // is available on every device (the old local blob URL did neither).
+  if (_vidFileObj) {
+    try {
+      toast('Uploading video to cloud…', 'info');
+      finalUrl = await CLOUD.upload(_vidFileObj, 'videos');
+    } catch (error) {
+      toast('Cloud upload failed: ' + error.message, 'error');
+      return;
+    }
+  }
 
   const videos = db.get('videos') || [];
   videos.push({
@@ -3129,15 +3318,18 @@ function saveVideo() {
     uploadedAt: new Date().toISOString(),
   });
   db.set('videos', videos);
+  if (_vidFileUrl) URL.revokeObjectURL(_vidFileUrl);
   _vidFileUrl = ''; _vidFileObj = null;
   closeOverlay('uploadVidModal');
-  toast('Video uploaded!', 'success');
+  toast('Video uploaded to cloud!', 'success');
   renderAVideos(document.getElementById('adminMain'));
 }
 
 function deleteVideo(id) {
   if (!confirm('Delete this video?')) return;
+  const video = (db.get('videos') || []).find(v => v.id === id);
   db.set('videos', (db.get('videos') || []).filter(v => v.id !== id));
+  if (video && video.url) CLOUD.remove(video.url);
   toast('Video deleted', 'info');
   renderAVideos(document.getElementById('adminMain'));
 }
@@ -3222,13 +3414,13 @@ async function savePdf() {
   const isPaid = document.getElementById('upAccess').value === 'paid';
   if (!examId || !title || (!_pdfFileObj && !link)) { toast('Select exam, enter title, and upload a PDF or paste a link', 'error'); return; }
   let storageId = '';
+  let cloudUrl = '';
   if (_pdfFileObj) {
     try {
-      if (!IDB.db) await IDB.open();
-      storageId = 'pdf_' + uid();
-      await IDB.savePDF(storageId, _pdfFileObj);
+      toast('Uploading PDF to cloud…', 'info');
+      cloudUrl = await CLOUD.upload(_pdfFileObj, 'pdfs');
     } catch (e) {
-      toast('Could not save the PDF file. Try a smaller file.', 'error');
+      toast('Could not upload the PDF to cloud storage: ' + e.message, 'error');
       return;
     }
   }
@@ -3242,7 +3434,7 @@ async function savePdf() {
     batchId: batchId || null, batch: batch?.name || '',
     title, category, pages: pages || '?',
     size: _pdfFileObj ? ((_pdfFileObj.size / 1024 / 1024).toFixed(1) + ' MB') : (link ? 'Link' : '?'),
-    storageId, url: storageId ? '' : (_pdfFileUrl || ''), link, isPaid, uploadedAt: new Date().toISOString(),
+    storageId, url: cloudUrl, link, isPaid, uploadedAt: new Date().toISOString(),
   });
   db.set('pdfs', pdfs);
   if (_pdfFileUrl) URL.revokeObjectURL(_pdfFileUrl);
@@ -3255,7 +3447,10 @@ async function savePdf() {
 async function deletePDF(id) {
   if (!confirm('Delete this PDF?')) return;
   const p = (db.get('pdfs') || []).find(x => x.id === id);
-  if (p && p.storageId && IDB.db) { try { await IDB.deletePDF(p.storageId); } catch (e) {} }
+  if (p && p.storageId && !/^https?:\/\//i.test(p.storageId) && IDB.db) {
+    try { await IDB.deletePDF(p.storageId); } catch (e) {}
+  }
+  if (p && p.url) CLOUD.remove(p.url);
   db.set('pdfs', (db.get('pdfs') || []).filter(p => p.id !== id));
   toast('PDF deleted', 'info');
   renderAPDFs(document.getElementById('adminMain'));
@@ -4367,15 +4562,17 @@ async function saveCurrentAffair() {
   let pdfSize = existing ? (existing.pdfSize || '') : '';
   if (_caFileObj) {
     try {
-      if (!IDB.db) await IDB.open();
-      const newId = 'ca_' + uid();
-      await IDB.savePDF(newId, _caFileObj);
-      if (storageId && storageId !== newId && IDB.db) { try { await IDB.deletePDF(storageId); } catch (e) {} }
-      storageId = newId;
+      toast('Uploading PDF to cloud…', 'info');
+      const newUrl = await CLOUD.upload(_caFileObj, 'current-affairs');
+      if (storageId && storageId !== newUrl) {
+        if (/^https?:\/\//i.test(storageId)) CLOUD.remove(storageId);
+        else if (IDB.db) { try { await IDB.deletePDF(storageId); } catch (e) {} }
+      }
+      storageId = newUrl;
       pdfName = _caFileObj.name;
       pdfSize = (_caFileObj.size / 1024 / 1024).toFixed(1) + ' MB';
     } catch (e) {
-      toast('Could not save this PDF file. Try a smaller file.', 'error');
+      toast('Could not upload this PDF to cloud storage: ' + e.message, 'error');
       return;
     }
   }
@@ -4397,7 +4594,10 @@ async function saveCurrentAffair() {
 async function deleteCurrentAffair(id) {
   if (!confirm('Delete this current affairs entry?')) return;
   const e = (db.get('currentAffairs') || []).find(x => x.id === id);
-  if (e && e.storageId && IDB.db) { try { await IDB.deletePDF(e.storageId); } catch (err) {} }
+  if (e && e.storageId) {
+    if (/^https?:\/\//i.test(e.storageId)) CLOUD.remove(e.storageId);
+    else if (IDB.db) { try { await IDB.deletePDF(e.storageId); } catch (err) {} }
+  }
   db.set('currentAffairs', (db.get('currentAffairs') || []).filter(x => x.id !== id));
   toast('Entry deleted', 'info');
   renderACurrentAffairs(document.getElementById('adminMain'));
@@ -4462,12 +4662,24 @@ chartScript.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.u
 document.head.appendChild(chartScript);
 
 // ═══════════════════════════════════════════════════════
-// INIT
+// INIT — pull cloud state first, then boot the UI
 // ═══════════════════════════════════════════════════════
-seedDB();
-applyLogo();
-renderExamGrid();
-updateLandStats();
+async function bootApp() {
+  const cloud = await CLOUD.boot();
+  seedDB();
+  applyLogo();
+  renderExamGrid();
+  updateLandStats();
+  CLOUD.start();
+
+  if (!cloud.ok) {
+    setTimeout(() => {
+      toast('Cloud storage offline — data is saved on this device and will sync when the connection returns.', 'info');
+    }, 1200);
+  }
+}
+
+bootApp();
 </script>
 
 
