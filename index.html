@@ -159,6 +159,18 @@ body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--t1);min-he
 .hb-prev{left:.7rem}.hb-next{right:.7rem}
 .banner-thumb{width:118px;height:60px;border-radius:9px;object-fit:cover;background:var(--s2);border:1px solid var(--b1)}
 .banner-empty{color:var(--t3);font-size:.82rem;padding:1.6rem;text-align:center;line-height:1.7}
+.global-banners{max-width:1100px;margin:1rem auto 0;padding:0 1rem}
+.global-banners .hb-slide img{min-height:170px;max-height:230px;aspect-ratio:auto}
+
+/* BATCH SUBJECTS / YOUR COURSE */
+.bs-list{display:flex;gap:.4rem;flex-wrap:wrap;margin:.35rem 0 .6rem}
+.bs-chip{display:inline-flex;align-items:center;gap:.35rem;padding:.3rem .55rem;border-radius:100px;background:rgba(91,158,249,.1);border:1px solid rgba(91,158,249,.25);color:var(--blue);font-size:.72rem;font-weight:600}
+.bs-chip button{background:transparent;border:none;color:inherit;cursor:pointer;font-size:.8rem;line-height:1;padding:0}
+.my-course-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}
+.my-course-card{display:flex;flex-direction:column;gap:.65rem;padding:1.15rem;border-radius:14px;background:var(--s1);border:1px solid var(--b1)}
+.my-course-card .mcc-title{font-size:1rem;font-weight:800}
+.my-course-card .mcc-meta{font-size:.72rem;color:var(--t3)}
+.my-course-card .mcc-actions{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:auto}
 
 /* EXAM GRID */
 .sec{max-width:1200px;margin:0 auto;padding:1.5rem 2rem}
@@ -688,6 +700,7 @@ body{background:var(--bg);color:var(--t1)}
     <div style="font-size:.9rem;font-weight:700" id="pdfTitle">-</div>
     <div style="display:flex;gap:.5rem;align-items:center">
       <a id="pdfOpenLink" class="btn btn-g btn-sm" target="_blank" rel="noopener" style="display:none;text-decoration:none">↗ Open Link</a>
+      <a id="pdfDownloadLink" class="btn btn-p btn-sm" style="display:none;text-decoration:none" download>⬇ Download</a>
       <button class="btn btn-g btn-sm" onclick="closePDF()">✕ Close</button>
     </div>
   </div>
@@ -756,16 +769,30 @@ body{background:var(--bg);color:var(--t1)}
   </div>
 </div>
 
-<!-- ADD BATCH MODAL -->
+<!-- ADD / EDIT BATCH MODAL -->
 <div class="overlay" id="addBatchModal">
-  <div class="modal">
-    <div class="modal-title">Add Batch / Course</div>
-    <div class="f"><label>Batch Name</label><input type="text" id="batchName" placeholder="e.g. UPSC 2025 Foundation Batch"></div>
-    <div class="f"><label>Exam</label><select id="batchExam"></select></div>
+  <div class="modal modal-lg">
+    <div class="modal-title" id="batchModalTitle">Add Batch / Course</div>
+    <div class="modal-sub">Add subjects to this batch — after payment approval, students see and access them inside Your Course.</div>
+    <input type="hidden" id="batchEditId">
+    <input type="hidden" id="batchEditExam">
+    <div class="f-row">
+      <div class="f"><label>Batch Name</label><input type="text" id="batchName" placeholder="e.g. UPSC 2025 Foundation Batch"></div>
+      <div class="f"><label>Exam</label><select id="batchExam" onchange="populateBatchSubjectPicker('batchExam')"></select></div>
+    </div>
     <div class="f"><label>Batch Description</label><textarea id="batchDesc" placeholder="Short description of this batch…" rows="2"></textarea></div>
     <div class="f"><label>Course Fee (₹, optional)</label><input type="number" id="batchPrice" min="0" step="1" placeholder="e.g. 999"></div>
+    <div class="f">
+      <label>Subjects in this Batch</label>
+      <div class="bs-list" id="batchSubjectsList"></div>
+      <div class="f-row">
+        <div class="f"><label>Choose from exam subjects</label><select id="bsPick"><option value="">— Custom subject —</option></select></div>
+        <div class="f"><label>Or type a custom subject</label><input type="text" id="bsCustom" placeholder="e.g. NCERT Fundamentals"></div>
+      </div>
+      <button class="btn btn-g btn-sm" onclick="addBatchSubject()">+ Add Subject</button>
+    </div>
     <div class="btn-row">
-      <button class="btn btn-p" onclick="saveBatch()">Create Batch</button>
+      <button class="btn btn-p" id="batchSaveBtn" onclick="saveBatch()">Create Batch</button>
       <button class="btn btn-g" onclick="closeOverlay('addBatchModal')">Cancel</button>
     </div>
   </div>
@@ -947,6 +974,7 @@ body{background:var(--bg);color:var(--t1)}
     <div class="nav-links">
       <button class="nl" onclick="document.getElementById('examSec').scrollIntoView({behavior:'smooth'})">Exams</button>
       <button class="nl" onclick="document.getElementById('featSec').scrollIntoView({behavior:'smooth'})">Features</button>
+      <button class="nl" onclick="openMyCourses()">Your Course</button>
     </div>
     <button class="btn btn-o btn-sm" onclick="openOverlay('authModal')">Sign In</button>
     <button class="btn btn-p btn-sm" onclick="openOverlay('authModal')">Get Started</button>
@@ -1023,6 +1051,7 @@ body{background:var(--bg);color:var(--t1)}
       <button class="nl" onclick="sNav('s-home')">Home</button>
       <button class="nl" onclick="sNav('s-videos')">Videos</button>
       <button class="nl" onclick="sNav('s-pdfs')">Notes</button>
+      <button class="nl" onclick="sNav('s-courses')">Your Course</button>
       <button class="nl" onclick="sNav('s-currentaffairs')">Current Affairs</button>
       <button class="nl" onclick="sNav('s-tests')">Tests</button>
       <button class="nl" onclick="sNav('s-analytics')">Analytics</button>
@@ -1036,6 +1065,7 @@ body{background:var(--bg);color:var(--t1)}
     </div>
     <button class="btn btn-g btn-sm" onclick="logout()">Logout</button>
   </nav>
+  <div id="studentBanners" class="global-banners"></div>
   <div class="dash">
     <div class="sidebar" id="studentSidebar">
       <div class="sb-exam" id="sbExamBadge">
@@ -1047,6 +1077,7 @@ body{background:var(--bg);color:var(--t1)}
         <button class="sb-item on" id="sbi-s-home" onclick="sNav('s-home')"><span class="si">🏠</span>Dashboard</button>
         <button class="sb-item" id="sbi-s-videos" onclick="sNav('s-videos')"><span class="si">🎥</span>Video Lectures</button>
         <button class="sb-item" id="sbi-s-pdfs" onclick="sNav('s-pdfs')"><span class="si">📄</span>Study Notes</button>
+        <button class="sb-item" id="sbi-s-courses" onclick="sNav('s-courses')"><span class="si">📦</span>Your Course</button>
         <button class="sb-item" id="sbi-s-currentaffairs" onclick="sNav('s-currentaffairs')"><span class="si">📰</span>Current Affairs</button>
         <button class="sb-item" id="sbi-s-tests" onclick="sNav('s-tests')"><span class="si">✅</span>Test Series<span class="sb-badge" id="newTestBadge">0</span></button>
         <button class="sb-item" id="sbi-s-analytics" onclick="sNav('s-analytics')"><span class="si">📊</span>Analytics</button>
@@ -1108,6 +1139,7 @@ body{background:var(--bg);color:var(--t1)}
     <div class="nav-sp"></div>
     <button class="btn btn-g btn-sm" onclick="goLand();logout()">Exit Admin</button>
   </nav>
+  <div id="adminBanners" class="global-banners"></div>
   <div class="dash">
     <div class="sidebar">
       <div class="sb-sect">
@@ -1130,6 +1162,24 @@ body{background:var(--bg);color:var(--t1)}
     </div>
     <div class="dash-main" id="adminMain"></div>
   </div>
+</div>
+
+<!-- ════════════════════════════════════
+  PAGE: YOUR COURSE
+════════════════════════════════════ -->
+<div class="page" id="page-my-courses">
+  <nav class="land-nav">
+    <div class="logo-wrap" onclick="goLand()">
+      <div class="logo-img-wrap" id="mcNavLogoWrap"><div class="logo-letters" id="mcNavLogoLetters">NK</div></div>
+      <div class="logo-text-wrap"><div class="app-name">NK Global Education</div><div class="app-tagline">Your Course</div></div>
+    </div>
+    <div class="nav-sp"></div>
+    <div class="nav-links"><button class="nl" onclick="openMyCourses()">Your Course</button></div>
+    <button class="btn btn-g btn-sm" onclick="goLand()">← Home</button>
+    <button class="btn btn-p btn-sm" onclick="APP.user ? showPage('page-student') : openOverlay('authModal')">Dashboard</button>
+  </nav>
+  <div id="courseBanners" class="global-banners"></div>
+  <div class="sec" id="myCoursesMain"></div>
 </div>
 
 
@@ -1278,6 +1328,15 @@ body{background:var(--bg);color:var(--t1)}
     <div class="f"><label>Short Summary</label><textarea id="caSummary" rows="2" placeholder="One or two lines shown on the card…"></textarea></div>
     <div class="f"><label>Full Content / Notes</label><textarea id="caContent" rows="6" placeholder="Write the compilation content here. Line breaks are preserved."></textarea></div>
     <div class="f"><label>PDF / Resource Link (optional)</label><input type="url" id="caUrl" placeholder="https://..."></div>
+    <div class="f"><label>PDF File (optional — students can view and download it)</label>
+      <div class="uz" onclick="document.getElementById('caFile').click()">
+        <input type="file" id="caFile" accept=".pdf,.PDF" onchange="handleCAFile(this)">
+        <div class="uz-ic">📄</div>
+        <div class="uz-t">Click or drag PDF here</div>
+        <div class="uz-s">Students can read and download this PDF from Current Affairs</div>
+      </div>
+      <div id="caFileInfo" style="margin-top:.5rem"></div>
+    </div>
     <div class="btn-row">
       <button class="btn btn-p" onclick="saveCurrentAffair()">Save Entry</button>
       <button class="btn btn-g" onclick="closeOverlay('caModal')">Cancel</button>
@@ -1493,8 +1552,8 @@ function seedDB() {
 function applyLogo() {
   const url = db.get('logoUrl');
   const letters = db.get('logoLetters') || 'NK';
-  const ids = ['navLogoWrap', 'sNavLogoWrap', 'aNavLogo', 'tNavLogo'];
-  const letIds = ['navLogoLetters', 'sNavLogoLetters'];
+  const ids = ['navLogoWrap', 'sNavLogoWrap', 'aNavLogo', 'tNavLogo', 'mcNavLogoWrap'];
+  const letIds = ['navLogoLetters', 'sNavLogoLetters', 'mcNavLogoLetters'];
   ids.forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -1518,50 +1577,53 @@ function renderExamGrid() {
 }
 
 let _bannerIdx = 0, _bannerTimer = null;
+const BANNER_WRAPS = ['heroBanners', 'studentBanners', 'adminBanners', 'courseBanners'];
 function activeHeroBanners() {
   return (db.get('heroBanners') || [])
     .filter(b => b.active !== false)
     .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
 }
 function renderHeroBanners() {
-  const wrap = document.getElementById('heroBanners');
-  if (!wrap) return;
   const banners = activeHeroBanners();
   if (!banners.length) {
-    wrap.innerHTML = '';
-    wrap.style.display = 'none';
+    BANNER_WRAPS.forEach(id => {
+      const w = document.getElementById(id);
+      if (w) { w.innerHTML = ''; w.style.display = 'none'; }
+    });
     clearInterval(_bannerTimer); _bannerTimer = null;
     return;
   }
-  wrap.style.display = '';
   if (_bannerIdx >= banners.length) _bannerIdx = 0;
-  wrap.innerHTML = `<div class="hb-shell">
-    <div class="hb-track" id="hbTrack">
-      ${banners.map(b => {
-        const img = b.image || b.imageUrl || '';
-        const safeTitle = (b.title || 'Banner').replace(/"/g, '&quot;');
-        return `<div class="hb-slide" onclick="openBannerLink('${b.id}')">
-          ${img ? `<img src="${img}" alt="${safeTitle}">` : `<div class="hb-noimg"></div>`}
-          <div class="hb-overlay">
-            ${b.title ? `<div class="hb-title">${b.title}</div>` : ''}
-            ${b.subtitle ? `<div class="hb-sub">${b.subtitle}</div>` : ''}
-            ${b.link ? `<span class="tag tag-blue" style="align-self:flex-start;margin-top:.35rem;pointer-events:none">Open link →</span>` : ''}
-          </div>
-        </div>`;
-      }).join('')}
-    </div>
-    ${banners.length > 1 ? `<button class="hb-nav hb-prev" onclick="event.stopPropagation();stepBanner(-1)">‹</button>
-    <button class="hb-nav hb-next" onclick="event.stopPropagation();stepBanner(1)">›</button>
-    <div class="hb-dots">${banners.map((b, i) => `<button class="hb-dot ${i === _bannerIdx ? 'on' : ''}" onclick="event.stopPropagation();goBannerTo(${i})"></button>`).join('')}</div>` : ''}
-  </div>`;
+  BANNER_WRAPS.forEach(id => {
+    const wrap = document.getElementById(id);
+    if (!wrap) return;
+    wrap.style.display = '';
+    wrap.innerHTML = `<div class="hb-shell">
+      <div class="hb-track">
+        ${banners.map(b => {
+          const img = b.image || b.imageUrl || '';
+          const safeTitle = (b.title || 'Banner').replace(/"/g, '&quot;');
+          return `<div class="hb-slide" onclick="openBannerLink('${b.id}')">
+            ${img ? `<img src="${img}" alt="${safeTitle}">` : `<div class="hb-noimg"></div>`}
+            <div class="hb-overlay">
+              ${b.title ? `<div class="hb-title">${b.title}</div>` : ''}
+              ${b.subtitle ? `<div class="hb-sub">${b.subtitle}</div>` : ''}
+              ${b.link ? `<span class="tag tag-blue" style="align-self:flex-start;margin-top:.35rem;pointer-events:none">Open link →</span>` : ''}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+      ${banners.length > 1 ? `<button class="hb-nav hb-prev" onclick="event.stopPropagation();stepBanner(-1)">‹</button>
+      <button class="hb-nav hb-next" onclick="event.stopPropagation();stepBanner(1)">›</button>
+      <div class="hb-dots">${banners.map((b, i) => `<button class="hb-dot ${i === _bannerIdx ? 'on' : ''}" onclick="event.stopPropagation();goBannerTo(${i})"></button>`).join('')}</div>` : ''}
+    </div>`;
+  });
   updateBannerPos();
   startBannerAuto(banners.length);
 }
 function updateBannerPos() {
-  const track = document.getElementById('hbTrack');
-  if (!track) return;
-  track.style.transform = `translateX(-${_bannerIdx * 100}%)`;
-  document.querySelectorAll('#heroBanners .hb-dot').forEach((d, i) => d.classList.toggle('on', i === _bannerIdx));
+  document.querySelectorAll('.hb-track').forEach(t => { t.style.transform = `translateX(-${_bannerIdx * 100}%)`; });
+  document.querySelectorAll('.hb-dot').forEach((d, i) => d.classList.toggle('on', i === _bannerIdx));
 }
 function stepBanner(dir) {
   const banners = activeHeroBanners();
@@ -1734,10 +1796,12 @@ function sNav(sec, filter) {
   const exam = APP.currentExam;
   APP.currentSFilter = filter || '';
   if (sec !== 's-videos') _batchFilter = '';
+  if (sec !== 's-pdfs') _pdfBatchFilter = '';
 
   if (sec === 's-home') renderSHome(main, exam);
   else if (sec === 's-videos') renderSVideos(main, exam, filter);
   else if (sec === 's-pdfs') renderSPDFs(main, exam, filter);
+  else if (sec === 's-courses') renderYourCourse(main, exam);
   else if (sec === 's-currentaffairs') renderSCurrentAffairs(main);
   else if (sec === 's-tests') renderSTests(main, exam);
   else if (sec === 's-analytics') renderSAnalytics(main, exam);
@@ -1745,7 +1809,7 @@ function sNav(sec, filter) {
   else if (sec === 's-leaderboard') renderSLeaderboard(main, exam);
   else if (sec === 's-downloads') renderSDownloads(main);
 }
-let _batchFilter = '';
+let _batchFilter = '', _pdfBatchFilter = '';
 
 // ── STUDENT HOME ──
 function renderSHome(el, exam) {
@@ -1813,6 +1877,7 @@ function renderSHome(el, exam) {
 }
 
 // ── COURSE / BATCH CARDS (student view) ──
+function getBatchSubjects(b) { return Array.isArray(b && b.subjects) ? b.subjects : []; }
 function renderCourseCards(batches) {
   if (!batches || !batches.length) {
     return `<div class="card" style="margin-bottom:1rem">
@@ -1828,6 +1893,16 @@ function renderCourseCards(batches) {
         const pending = pendingCourseRequest(b.id);
         const vc = (db.get('videos') || []).filter(v => v.batchId === b.id).length;
         const pc = (db.get('pdfs') || []).filter(p => p.batchId === b.id).length;
+        const subjects = getBatchSubjects(b);
+        const subjectHtml = subjects.length
+          ? subjects.map(s => {
+              const sid = s.id || uid();
+              return enrolled
+                ? `<button class="bs-chip" onclick="openCourseContent('${b.id}','${sid}','videos')">▶ ${s.name}</button>
+                   <button class="bs-chip" onclick="openCourseContent('${b.id}','${sid}','pdfs')">📄 ${s.name}</button>`
+                : `<span class="bs-chip">🔒 ${s.name}</span>`;
+            }).join('')
+          : '<span style="font-size:.72rem;color:var(--t3)">No subjects added to this batch yet.</span>';
         return `<div class="course-card">
           <div class="cc-top">
             <div class="cc-ic">${enrolled ? '✅' : pending ? '⏳' : '📦'}</div>
@@ -1836,18 +1911,105 @@ function renderCourseCards(batches) {
               <div class="cc-meta">🎥 ${vc} videos · 📄 ${pc} notes</div>
             </div>
           </div>
-          <div class="cc-desc">${b.desc || 'Unlock this course to access all of its lectures and study material.'}</div>
+          <div class="cc-desc">${b.desc || 'Pay once to unlock all lectures, notes and subjects in this batch.'}</div>
+          <div class="bs-list">${subjectHtml}</div>
           <div class="cc-foot">
             <div class="cc-price">${b.price ? '₹' + b.price : 'Course access'}</div>
             ${enrolled
               ? `<span class="tag tag-green">✓ Enrolled</span>`
               : pending
                 ? `<span class="tag tag-gold">⏳ Pending approval</span>`
-                : `<button class="btn btn-p btn-sm" onclick="openCoursePayModal('${b.id}')">🔓 Enroll / Pay</button>`}
+                : `<button class="btn btn-p btn-sm" onclick="openCoursePayModal('${b.id}')">🔓 Pay & Unlock</button>`}
           </div>
+          ${enrolled ? `<div class="mcc-actions">
+            <button class="btn btn-g btn-xs" onclick="openCourseContent('${b.id}','','videos')">Open Lectures</button>
+            <button class="btn btn-g btn-xs" onclick="openCourseContent('${b.id}','','pdfs')">Open PDFs</button>
+          </div>` : ''}
         </div>`;
       }).join('')}
     </div>
+  </div>`;
+}
+
+function openCourseContent(courseId, subjectId, type) {
+  if (!APP.user) { openOverlay('authModal'); toast('Please sign in to open your course', 'info'); return; }
+  const c = courseById(courseId);
+  if (!c) { toast('Course not found', 'error'); return; }
+  if (!isCourseUnlocked(courseId)) { openCoursePayModal(courseId); return; }
+  const ex = (db.get('exams') || DEFAULT_EXAMS).find(e => e.id === c.examId);
+  if (ex) APP.currentExam = ex;
+  enterStudentDash();
+  if (type === 'pdfs') { _pdfBatchFilter = courseId; sNav('s-pdfs', subjectId || undefined); }
+  else { _batchFilter = courseId; sNav('s-videos', subjectId || undefined); }
+  window.scrollTo(0, 0);
+}
+
+function renderYourCourse(el, exam) {
+  const batches = (db.get('batches') || {})[exam.id] || [];
+  el.innerHTML = `
+    <div class="dash-hd">
+      <div class="dash-title">📦 Your Course</div>
+      <div class="dash-sub">Your subscriptions, enrolled batches and the subjects unlocked inside them</div>
+    </div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem">
+      <button class="btn btn-p btn-sm" onclick="openMyCourses()">Open full Your Course page</button>
+      <button class="btn btn-g btn-sm" onclick="openSubModal()">View Subscription Plans</button>
+    </div>
+    ${renderSubscriptionSummary()}
+    ${renderCourseCards(batches)}`;
+}
+
+function openMyCourses() {
+  if (!APP.user) { openOverlay('authModal'); toast('Sign in to see Your Course', 'info'); return; }
+  showPage('page-my-courses');
+  renderHeroBanners();
+  const el = document.getElementById('myCoursesMain');
+  const exams = db.get('exams') || DEFAULT_EXAMS;
+  const allBatches = db.get('batches') || {};
+  const enrolledIds = getEnrollments(APP.user.id);
+  const myCourses = [];
+  const available = [];
+  Object.keys(allBatches).forEach(exId => {
+    (allBatches[exId] || []).forEach(b => {
+      const course = { ...b, examId: exId };
+      if (enrolledIds.includes(b.id)) myCourses.push(course);
+      else if (APP.currentExam && exId === APP.currentExam.id) available.push(course);
+    });
+  });
+  el.innerHTML = `
+    <div class="dash-hd">
+      <div class="dash-title">📦 Your Course</div>
+      <div class="dash-sub">Welcome back, ${APP.user.firstName || APP.user.name}. All your active subscriptions and unlocked batches are here.</div>
+    </div>
+    ${renderSubscriptionSummary()}
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-t">✅ Unlocked Batches (${myCourses.length})</div>
+      ${myCourses.length ? renderCourseCards(myCourses) : `<div style="color:var(--t3);font-size:.82rem;line-height:1.7">No course enrolled yet. Pay for a batch below; after admin approval its subjects, videos and PDFs unlock here.</div>`}
+    </div>
+    <div class="card">
+      <div class="card-t">🗂 Available in ${APP.currentExam ? APP.currentExam.name : 'your exam'}</div>
+      ${renderCourseCards(available)}
+    </div>
+    <div style="margin-top:1rem"><button class="btn btn-g" onclick="goLand()">← Back to Exams</button></div>`;
+}
+
+function renderSubscriptionSummary() {
+  if (!APP.user) return '';
+  const sub = (db.get('subscriptions') || {})[APP.user.id];
+  const pending = (db.get('paymentRequests') || []).find(r => r.userId === APP.user.id && !r.courseId && r.status === 'pending');
+  const active = sub && sub.status === 'active' && (!sub.expiry || new Date(sub.expiry) > new Date());
+  const expiryText = sub && sub.expiry ? new Date(sub.expiry).toLocaleDateString('en-IN') : 'Lifetime / admin managed';
+  return `<div class="card" style="margin-bottom:1rem">
+    <div class="card-t">💳 Your Subscription</div>
+    ${active
+      ? `<div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">
+           <span class="tag tag-green">✓ Active ${sub.plan || 'plan'}</span>
+           <span style="font-size:.78rem;color:var(--t2)">Valid until ${expiryText}</span>
+           <button class="btn btn-p btn-sm" onclick="showPage('page-student');sNav('s-videos')">Open Paid Content →</button>
+         </div>`
+      : pending
+        ? `<div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap"><span class="tag tag-gold">⏳ Payment under review</span><span style="font-size:.78rem;color:var(--t2)">Admin will activate your subscription after verification.</span></div>`
+        : `<div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap"><span class="tag tag-blue">No active subscription</span><button class="btn btn-p btn-sm" onclick="openSubModal()">Get Subscription</button></div>`}
   </div>`;
 }
 
@@ -1979,6 +2141,10 @@ function filterByBatch(batchId) {
   _batchFilter = batchId || '';
   renderSVideos(document.getElementById('studentMain'), APP.currentExam, APP.currentSFilter || undefined);
 }
+function filterPdfsByBatch(batchId) {
+  _pdfBatchFilter = batchId || '';
+  renderSPDFs(document.getElementById('studentMain'), APP.currentExam, APP.currentSFilter || undefined);
+}
 
 function playVideo(vidId) {
   const vids = db.get('videos') || [];
@@ -2012,15 +2178,21 @@ function closeVid() {
 function renderSPDFs(el, exam, filterSubjId) {
   const allPdfs = (db.get('pdfs') || []).filter(p => p.examId === exam.id);
   const subjects = (db.get('subjects') || DEFAULT_SUBJECTS)[exam.id] || [];
-  const filtered = filterSubjId ? allPdfs.filter(p => p.subjectId === filterSubjId) : allPdfs;
+  const batches = (db.get('batches') || {})[exam.id] || [];
+  let filtered = filterSubjId ? allPdfs.filter(p => p.subjectId === filterSubjId) : allPdfs;
+  if (_pdfBatchFilter) filtered = filtered.filter(p => p.batchId === _pdfBatchFilter);
 
   el.innerHTML = `
     <div class="dash-hd">
       <div class="dash-title">📄 Study Notes & PDFs</div>
-      <div class="dash-sub">${filtered.length} documents</div>
+      <div class="dash-sub">${filtered.length} documents${_pdfBatchFilter ? ` · ${batches.find(b => b.id === _pdfBatchFilter)?.name || 'Course'}` : ''}</div>
     </div>
     <div class="subj-pills">
-      <div class="sp ${!filterSubjId ? 'on' : ''}" onclick="sNav('s-pdfs')">All</div>
+      <div class="sp ${!_pdfBatchFilter ? 'on' : ''}" onclick="filterPdfsByBatch('')">All Courses</div>
+      ${batches.map(b => `<div class="sp ${_pdfBatchFilter === b.id ? 'on' : ''}" onclick="filterPdfsByBatch('${b.id}')">📦 ${b.name}</div>`).join('')}
+    </div>
+    <div class="subj-pills">
+      <div class="sp ${!filterSubjId ? 'on' : ''}" onclick="sNav('s-pdfs')">All Subjects</div>
       ${subjects.map(s => `<div class="sp ${filterSubjId === s.id ? 'on' : ''}" onclick="sNav('s-pdfs','${s.id}')">${s.icon || ''} ${s.name}</div>`).join('')}
     </div>
     <div class="pdf-grid">
@@ -2039,13 +2211,46 @@ function renderSPDFs(el, exam, filterSubjId) {
               ${p.isPaid ? '<span class="tag tag-gold">⭐ Paid</span>' : '<span class="tag tag-green">Free</span>'}
               ${p.batch ? `<span class="tag ${locked ? 'tag-gold' : 'tag-green'}">${locked ? '🔒 ' : '✓ '}${p.batch}</span>` : ''}
             </div>
+            ${!locked && (p.storageId || p.url || p.link) ? `<button class="btn btn-g btn-xs" style="margin-top:.55rem" onclick="event.stopPropagation();downloadPDF('${p.id}')">⬇ Download PDF</button>` : ''}
           </div>
         </div>`;
       }).join('') || '<div style="color:var(--t3);font-size:.85rem;padding:2rem;text-align:center">No PDFs available in this section yet.</div>'}
     </div>`;
 }
 
-function openPDF(id) {
+let _pdfObjectUrl = null;
+function showPdfInOverlay(title, url, downloadName, linkUrl) {
+  const frame = document.getElementById('pdfFrame');
+  const linkEl = document.getElementById('pdfOpenLink');
+  const dlEl = document.getElementById('pdfDownloadLink');
+  if (_pdfObjectUrl && _pdfObjectUrl !== url) URL.revokeObjectURL(_pdfObjectUrl);
+  if (url && url.startsWith('blob:')) _pdfObjectUrl = url;
+  document.getElementById('pdfTitle').textContent = title || 'PDF';
+  frame.srcdoc = '';
+  if (url) {
+    frame.src = url;
+    if (dlEl && downloadName) { dlEl.href = url; dlEl.download = downloadName; dlEl.style.display = ''; }
+    else if (dlEl) { dlEl.style.display = 'none'; dlEl.removeAttribute('href'); }
+  } else {
+    frame.removeAttribute('src');
+    if (dlEl) { dlEl.style.display = 'none'; dlEl.removeAttribute('href'); }
+    frame.srcdoc = `<html><body style="background:#f6fbff;color:#0e2a47;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;flex-direction:column;gap:1rem;text-align:center"><div style="font-size:4rem">&#128196;</div><h2>${title || 'PDF'}</h2><p style="color:#51708d;max-width:400px">Use the Open Link button above to view this document, or ask the admin to upload the PDF file.</p></body></html>`;
+  }
+  if (linkEl) {
+    if (linkUrl) { linkEl.href = linkUrl; linkEl.style.display = ''; }
+    else { linkEl.style.display = 'none'; linkEl.removeAttribute('href'); }
+  }
+  document.getElementById('pdfOverlay').classList.add('open');
+}
+async function getStoredPdfUrl(storageId) {
+  if (!storageId) return null;
+  if (!IDB.db) { try { await IDB.open(); } catch (e) { return null; } }
+  try {
+    const rec = await IDB.getPDF(storageId);
+    return rec && rec.blob ? URL.createObjectURL(rec.blob) : null;
+  } catch (e) { return null; }
+}
+async function openPDF(id) {
   const pdfs = db.get('pdfs') || [];
   const p = pdfs.find(x => x.id === id);
   if (!p) return;
@@ -2058,24 +2263,44 @@ function openPDF(id) {
       return;
     }
   }
-  const linkEl = document.getElementById('pdfOpenLink');
-  if (linkEl) {
-    if (p.link) { linkEl.href = p.link; linkEl.style.display = ''; }
-    else { linkEl.style.display = 'none'; linkEl.removeAttribute('href'); }
+  let url = '';
+  if (p.storageId) {
+    url = await getStoredPdfUrl(p.storageId);
+    if (!url) toast('This PDF file is not available on this device.', 'error');
+  } else if (p.url) {
+    url = p.url;
   }
-  if (p.link && !p.url) { window.open(p.link, '_blank', 'noopener'); return; }
-  document.getElementById('pdfTitle').textContent = p.title;
-  const frame = document.getElementById('pdfFrame');
-  if (p.url) {
-    frame.src = p.url;
-    document.getElementById('pdfOverlay').classList.add('open');
-  } else {
-    frame.srcdoc = `<html><body style="background:#f6fbff;color:#0e2a47;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;flex-direction:column;gap:1rem;text-align:center"><div style="font-size:4rem">&#128196;</div><h2>${p.title}</h2><p style="color:#51708d;max-width:400px">This PDF was uploaded through the admin panel. Open the admin settings to verify the upload.</p>
-</body></html>`;
-    document.getElementById('pdfOverlay').classList.add('open');
-  }
+  if (url) { showPdfInOverlay(p.title, url, (p.title || 'document') + '.pdf', p.link); return; }
+  if (p.link) { window.open(p.link, '_blank', 'noopener'); return; }
+  showPdfInOverlay(p.title, '', '', '');
 }
-function closePDF() { document.getElementById('pdfOverlay').classList.remove('open'); document.getElementById('pdfFrame').src = ''; }
+async function downloadPDF(id) {
+  const pdfs = db.get('pdfs') || [];
+  const p = pdfs.find(x => x.id === id);
+  if (!p) return;
+  if (APP.role !== 'admin' && pdfLockReason(p)) { openPDF(id); return; }
+  let url = '';
+  if (p.storageId) url = await getStoredPdfUrl(p.storageId);
+  else if (p.url) url = p.url;
+  if (!url && p.link) { window.open(p.link, '_blank', 'noopener'); return; }
+  if (!url) { toast('No downloadable file for this document.', 'error'); return; }
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = caSafeName(p.title || 'document');
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  if (url.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(url), 1500);
+  toast('Download started', 'success');
+}
+function closePDF() {
+  document.getElementById('pdfOverlay').classList.remove('open');
+  const frame = document.getElementById('pdfFrame');
+  frame.removeAttribute('src'); frame.srcdoc = '';
+  if (_pdfObjectUrl) { URL.revokeObjectURL(_pdfObjectUrl); _pdfObjectUrl = null; }
+  const dl = document.getElementById('pdfDownloadLink');
+  if (dl) { dl.style.display = 'none'; dl.removeAttribute('href'); }
+}
 
 // ── STUDENT TESTS ──
 function renderSTests(el, exam) {
@@ -2530,6 +2755,7 @@ function populateExamDropdowns() {
     const el = document.getElementById(id);
     if (el) el.innerHTML = opts;
   });
+  populateBatchSubjectPicker('batchExam');
 }
 
 function populateSubjectDropdown(targetId, examSelectId) {
@@ -2595,7 +2821,7 @@ function renderAOverview(el) {
           <button class="btn btn-g" onclick="openCreateTestModal()">✅ Create Test Series</button>
           <button class="btn btn-g" onclick="openAddMcqModal()">❓ Add MCQ Question</button>
           <button class="btn btn-g" onclick="openOverlay('addSubjModal');populateExamDropdowns()">📚 Add Subject / Sub-topic</button>
-          <button class="btn btn-g" onclick="openOverlay('addBatchModal');populateExamDropdowns()">🗂 Create Batch / Course</button>
+          <button class="btn btn-g" onclick="openBatchModal()">🗂 Create Batch / Course</button>
           <button class="btn btn-2" onclick="aNav('a-payments')">💳 Manage Payments</button>
           <button class="btn btn-g" onclick="aNav('a-currentaffairs')">📰 Manage Current Affairs</button>
         </div>
@@ -2947,9 +3173,9 @@ function renderAPDFs(el) {
               <td><span class="tag tag-purple">${p.category || 'Notes'}</span></td>
               <td>${p.isPaid ? '<span class="tag tag-gold">⭐ Paid</span>' : '<span class="tag tag-green">Free</span>'}</td>
               <td>${p.pages || '—'}</td>
-              <td>${p.url ? (p.link ? '📄 File + 🔗 Link' : '📄 File') : (p.link ? '🔗 Link' : '—')}</td>
+              <td>${(p.storageId || p.url) ? (p.link ? '📄 File + 🔗 Link' : '📄 Saved File') : (p.link ? '🔗 Link' : '—')}</td>
               <td>
-                ${(p.url || p.link) ? `<button class="btn btn-green btn-xs" onclick="openPDF('${p.id}')">View</button>` : ''}
+                ${(p.storageId || p.url || p.link) ? `<button class="btn btn-green btn-xs" onclick="openPDF('${p.id}')">View</button>` : ''}
                 <button class="btn btn-danger btn-xs" onclick="deletePDF('${p.id}')">Delete</button>
               </td>
             </tr>`).join('') : `<tr><td colspan="9" style="text-align:center;color:var(--t3);padding:2rem">No PDFs yet</td></tr>`}
@@ -2979,12 +3205,13 @@ function openPdfModal() {
 function handlePdfFile(input) {
   const f = input.files[0];
   if (!f) return;
+  if (_pdfFileUrl) URL.revokeObjectURL(_pdfFileUrl);
   _pdfFileObj = f;
   _pdfFileUrl = URL.createObjectURL(f);
   document.getElementById('upFileInfo').innerHTML = `<span class="tag tag-green">✓ ${f.name} · ${(f.size / 1024 / 1024).toFixed(1)} MB</span>`;
 }
 
-function savePdf() {
+async function savePdf() {
   const examId = document.getElementById('upExam').value;
   const subjId = document.getElementById('upSubj').value;
   const batchId = document.getElementById('upBatch')?.value || '';
@@ -2993,7 +3220,18 @@ function savePdf() {
   const pages = document.getElementById('upPages').value;
   const link = document.getElementById('upLink').value.trim();
   const isPaid = document.getElementById('upAccess').value === 'paid';
-  if (!examId || !title || (!_pdfFileUrl && !link)) { toast('Select exam, enter title, and upload a PDF or paste a link', 'error'); return; }
+  if (!examId || !title || (!_pdfFileObj && !link)) { toast('Select exam, enter title, and upload a PDF or paste a link', 'error'); return; }
+  let storageId = '';
+  if (_pdfFileObj) {
+    try {
+      if (!IDB.db) await IDB.open();
+      storageId = 'pdf_' + uid();
+      await IDB.savePDF(storageId, _pdfFileObj);
+    } catch (e) {
+      toast('Could not save the PDF file. Try a smaller file.', 'error');
+      return;
+    }
+  }
   const subjects = (db.get('subjects') || DEFAULT_SUBJECTS)[examId] || [];
   const subj = subjects.find(s => s.id === subjId);
   const batches = (db.get('batches') || {})[examId] || [];
@@ -3004,17 +3242,20 @@ function savePdf() {
     batchId: batchId || null, batch: batch?.name || '',
     title, category, pages: pages || '?',
     size: _pdfFileObj ? ((_pdfFileObj.size / 1024 / 1024).toFixed(1) + ' MB') : (link ? 'Link' : '?'),
-    url: _pdfFileUrl || '', link, isPaid, uploadedAt: new Date().toISOString(),
+    storageId, url: storageId ? '' : (_pdfFileUrl || ''), link, isPaid, uploadedAt: new Date().toISOString(),
   });
   db.set('pdfs', pdfs);
+  if (_pdfFileUrl) URL.revokeObjectURL(_pdfFileUrl);
   _pdfFileUrl = ''; _pdfFileObj = null;
   closeOverlay('uploadPdfModal');
-  toast('PDF saved!', 'success');
+  toast('PDF saved! Students can now view and download it.', 'success');
   renderAPDFs(document.getElementById('adminMain'));
 }
 
-function deletePDF(id) {
+async function deletePDF(id) {
   if (!confirm('Delete this PDF?')) return;
+  const p = (db.get('pdfs') || []).find(x => x.id === id);
+  if (p && p.storageId && IDB.db) { try { await IDB.deletePDF(p.storageId); } catch (e) {} }
   db.set('pdfs', (db.get('pdfs') || []).filter(p => p.id !== id));
   toast('PDF deleted', 'info');
   renderAPDFs(document.getElementById('adminMain'));
@@ -3248,44 +3489,122 @@ function deleteSubject(examId, subjId) {
 }
 
 // ── ADMIN BATCHES ──
+let _batchSubjects = [];
 function renderABatches(el) {
   const allBatches = db.get('batches') || {};
   const exams = db.get('exams') || DEFAULT_EXAMS;
   el.innerHTML = `
-    <div class="dash-hd"><div class="dash-title">🗂 Batch / Course Manager</div><div class="dash-sub">Organise content into batches like Foundation, Advanced, Crash Course</div></div>
+    <div class="dash-hd"><div class="dash-title">🗂 Batch / Course Manager</div><div class="dash-sub">Create a batch, add its subjects, then set a fee — students pay here and unlock those subjects</div></div>
     <div style="margin-bottom:1rem">
-      <button class="btn btn-p" onclick="openOverlay('addBatchModal');populateExamDropdowns()">+ Create Batch</button>
+      <button class="btn btn-p" onclick="openBatchModal()">+ Create Batch</button>
     </div>
     <div class="g2c">
       ${exams.map(ex => {
         const bts = allBatches[ex.id] || [];
         return `<div class="card">
           <div class="card-t">${ex.icon} ${ex.name}</div>
-          ${bts.map(b => `<div class="list-item"><div class="li-icon" style="background:rgba(155,114,247,.15)">📦</div>
-            <div class="li-info"><div class="li-name">${b.name}</div><div class="li-meta">${b.desc || ''}${b.price ? ' · ₹' + b.price : ''}</div></div>
-            <button class="btn btn-danger btn-xs" onclick="deleteBatch('${ex.id}','${b.id}')">✕</button>
-          </div>`).join('') || '<div style="color:var(--t3);font-size:.78rem;padding:.35rem">No batches</div>'}
+          ${bts.map(b => {
+            const subs = getBatchSubjects(b);
+            return `<div class="list-item"><div class="li-icon" style="background:rgba(155,114,247,.15)">📦</div>
+              <div class="li-info">
+                <div class="li-name">${b.name}</div>
+                <div class="li-meta">${b.desc || ''}${b.price ? ' · ₹' + b.price : ''}</div>
+                ${subs.length ? `<div class="bs-list">${subs.map(s => `<span class="bs-chip">${s.name}</span>`).join('')}</div>` : '<div style="font-size:.7rem;color:var(--t3)">No subjects added</div>'}
+              </div>
+              <button class="btn btn-g btn-xs" onclick="openBatchModal('${ex.id}','${b.id}')">Edit</button>
+              <button class="btn btn-danger btn-xs" onclick="deleteBatch('${ex.id}','${b.id}')">✕</button>
+            </div>`;
+          }).join('') || '<div style="color:var(--t3);font-size:.78rem;padding:.35rem">No batches</div>'}
         </div>`;
       }).join('')}
     </div>`;
 }
 
+function populateBatchSubjectPicker(examSelectId) {
+  const examId = document.getElementById(examSelectId)?.value;
+  const el = document.getElementById('bsPick');
+  if (!el) return;
+  const subjects = (db.get('subjects') || DEFAULT_SUBJECTS)[examId] || [];
+  el.innerHTML = `<option value="">— Custom subject —</option>` + subjects.map(s => {
+    const name = String(s.name).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    return `<option value="${s.id}" data-name="${name}">${s.name}</option>`;
+  }).join('');
+}
+
+function renderBatchSubjectPicker() {
+  const el = document.getElementById('batchSubjectsList');
+  if (!el) return;
+  el.innerHTML = _batchSubjects.length
+    ? _batchSubjects.map((s, i) => `<span class="bs-chip">${s.icon || '📚'} ${s.name}<button title="Remove" onclick="removeBatchSubject(${i})">✕</button></span>`).join('')
+    : '<span style="font-size:.72rem;color:var(--t3)">No subjects added yet — choose an exam subject or type a custom one.</span>';
+}
+
+function addBatchSubject() {
+  const pick = document.getElementById('bsPick');
+  const custom = document.getElementById('bsCustom').value.trim();
+  const opt = pick && pick.value ? pick.selectedOptions[0] : null;
+  const name = custom || (opt && opt.dataset.name) || '';
+  if (!name) { toast('Choose a subject or type a custom subject name', 'error'); return; }
+  if (_batchSubjects.some(s => s.name.toLowerCase() === name.toLowerCase())) { toast('This subject is already in the batch', 'info'); return; }
+  _batchSubjects.push({ id: uid(), name, icon: custom ? '📘' : (opt?.dataset.icon || '📚') });
+  document.getElementById('bsCustom').value = '';
+  renderBatchSubjectPicker();
+}
+
+function removeBatchSubject(i) {
+  _batchSubjects.splice(i, 1);
+  renderBatchSubjectPicker();
+}
+
+function openBatchModal(examId, batchId) {
+  populateExamDropdowns();
+  const examSel = document.getElementById('batchExam');
+  const b = examId && batchId
+    ? ((db.get('batches') || {})[examId] || []).find(x => x.id === batchId)
+    : null;
+  if (examId && examSel) examSel.value = examId;
+  document.getElementById('batchEditId').value = b ? b.id : '';
+  document.getElementById('batchEditExam').value = b ? examId : '';
+  document.getElementById('batchName').value = b ? b.name : '';
+  document.getElementById('batchDesc').value = b ? (b.desc || '') : '';
+  document.getElementById('batchPrice').value = b ? (b.price || '') : '';
+  _batchSubjects = JSON.parse(JSON.stringify(getBatchSubjects(b)));
+  populateBatchSubjectPicker('batchExam');
+  renderBatchSubjectPicker();
+  document.getElementById('batchModalTitle').textContent = b ? 'Edit Batch / Course' : 'Add Batch / Course';
+  document.getElementById('batchSaveBtn').textContent = b ? 'Save Changes' : 'Create Batch';
+  openOverlay('addBatchModal');
+}
+
 function saveBatch() {
   const examId = document.getElementById('batchExam').value;
+  const editId = document.getElementById('batchEditId').value;
+  const oldExamId = document.getElementById('batchEditExam').value;
   const name = document.getElementById('batchName').value.trim();
   const desc = document.getElementById('batchDesc').value.trim();
   const price = parseFloat(document.getElementById('batchPrice')?.value) || 0;
   if (!examId || !name) { toast('Enter batch name and select exam', 'error'); return; }
   const allBatches = db.get('batches') || {};
   if (!allBatches[examId]) allBatches[examId] = [];
-  allBatches[examId].push({ id: uid(), name, desc, price });
+  if (editId && oldExamId && oldExamId !== examId) {
+    allBatches[oldExamId] = (allBatches[oldExamId] || []).filter(b => b.id !== editId);
+  }
+  const payload = { id: editId || uid(), name, desc, price, subjects: JSON.parse(JSON.stringify(_batchSubjects)) };
+  if (editId) {
+    const idx = allBatches[examId].findIndex(b => b.id === editId);
+    if (idx >= 0) allBatches[examId][idx] = payload; else allBatches[examId].push(payload);
+    toast('Course updated with its subjects!', 'success');
+  } else {
+    allBatches[examId].push(payload);
+    toast('Course created! Students can now pay and unlock its subjects.', 'success');
+  }
   db.set('batches', allBatches);
   closeOverlay('addBatchModal');
-  toast('Course created! Upload videos or notes into it to make premium content.', 'success');
   renderABatches(document.getElementById('adminMain'));
 }
 
 function deleteBatch(examId, batchId) {
+  if (!confirm('Delete this batch / course?')) return;
   const allBatches = db.get('batches') || {};
   if (allBatches[examId]) allBatches[examId] = allBatches[examId].filter(b => b.id !== batchId);
   db.set('batches', allBatches);
@@ -3569,8 +3888,12 @@ function submitPaymentProof() {
 const IDB = {
   db: null,
   open: () => new Promise((res, rej) => {
-    const req = indexedDB.open('NKGlobalVideos', 1);
-    req.onupgradeneeded = e => e.target.result.createObjectStore('videos', {keyPath:'id'});
+    const req = indexedDB.open('NKGlobalVideos', 2);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('videos')) d.createObjectStore('videos', {keyPath:'id'});
+      if (!d.objectStoreNames.contains('pdfs')) d.createObjectStore('pdfs', {keyPath:'id'});
+    };
     req.onsuccess = e => { IDB.db = e.target.result; res(); };
     req.onerror = rej;
   }),
@@ -3594,6 +3917,22 @@ const IDB = {
   delete: id => new Promise((res, rej) => {
     const tx = IDB.db.transaction('videos','readwrite');
     tx.objectStore('videos').delete(id);
+    tx.oncomplete = res; tx.onerror = rej;
+  }),
+  savePDF: (id, blob) => new Promise((res, rej) => {
+    const tx = IDB.db.transaction('pdfs','readwrite');
+    tx.objectStore('pdfs').put({id, blob, savedAt: Date.now()});
+    tx.oncomplete = res; tx.onerror = rej;
+  }),
+  getPDF: id => new Promise((res, rej) => {
+    const tx = IDB.db.transaction('pdfs','readonly');
+    const req = tx.objectStore('pdfs').get(id);
+    req.onsuccess = e => res(e.target.result);
+    req.onerror = rej;
+  }),
+  deletePDF: id => new Promise((res, rej) => {
+    const tx = IDB.db.transaction('pdfs','readwrite');
+    tx.objectStore('pdfs').delete(id);
     tx.oncomplete = res; tx.onerror = rej;
   }),
 };
@@ -3857,6 +4196,8 @@ function getSortedCurrentAffairs() {
   });
 }
 
+let _caFileObj = null, _caStorageId = '';
+
 function renderSCurrentAffairs(el) {
   const all = getSortedCurrentAffairs();
   const active = APP.caFilter || 'all';
@@ -3884,7 +4225,12 @@ function renderSCurrentAffairs(el) {
           ${e.content ? `
             <div class="ca-content" id="ca-body-${e.id}" style="display:none">${e.content}</div>
             <button class="btn btn-g btn-sm ca-link" onclick="toggleCaContent('${e.id}',this)">Read more ↓</button>` : ''}
-          ${e.url ? `<a class="btn btn-p btn-sm ca-link" style="text-decoration:none" href="${e.url}" target="_blank" rel="noopener">📄 Open resource</a>` : ''}
+          ${e.storageId ? `<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.35rem">
+            <button class="btn btn-p btn-sm ca-link" onclick="openCAPDF('${e.id}')">👁 View PDF</button>
+            <button class="btn btn-g btn-sm ca-link" onclick="downloadCAPDF('${e.id}')">⬇ Download PDF</button>
+            ${e.pdfName ? `<span style="font-size:.64rem;color:var(--t3);align-self:center">${e.pdfName}</span>` : ''}
+          </div>` : ''}
+          ${e.url ? `<a class="btn btn-g btn-sm ca-link" style="text-decoration:none" href="${e.url}" target="_blank" rel="noopener" ${/\.pdf(\?|$)/i.test(e.url) ? 'download' : ''}>📄 Open resource</a>` : ''}
         </div>`;
       }).join('') || `<div class="card" style="grid-column:1/-1;text-align:center;padding:2.5rem;color:var(--t3)">
         <div style="font-size:2.5rem;margin-bottom:.6rem">📰</div>
@@ -3923,7 +4269,7 @@ function renderACurrentAffairs(el) {
               const meta = CA_PERIOD_META[e.period] || { label: e.period || '—', icon: '📰' };
               return `<tr>
                 <td>${i + 1}</td>
-                <td><strong>${e.title}</strong>${e.url ? ' <span class="tag tag-blue">PDF</span>' : ''}</td>
+                <td><strong>${e.title}</strong>${e.storageId ? ' <span class="tag tag-green">📄 PDF File</span>' : ''}${e.url ? ' <span class="tag tag-blue">🔗 Link</span>' : ''}</td>
                 <td><span class="tag tag-purple">${meta.icon} ${meta.label}</span></td>
                 <td>${caDateLabel(e)}</td>
                 <td>${[e.month, e.year].filter(Boolean).join(' ') || '—'}</td>
@@ -3940,9 +4286,42 @@ function renderACurrentAffairs(el) {
     </div>`;
 }
 
+function handleCAFile(input) {
+  const f = input.files[0];
+  if (!f) return;
+  _caFileObj = f;
+  document.getElementById('caFileInfo').innerHTML = `<span class="tag tag-green">✓ ${f.name} · ${(f.size / 1024 / 1024).toFixed(1)} MB</span>`;
+}
+function caBaseName(name) { return String(name || 'current-affairs').replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]/g, '_'); }
+function caSafeName(name) { return caBaseName(name) + '.pdf'; }
+async function openCAPDF(id) {
+  const e = (db.get('currentAffairs') || []).find(x => x.id === id);
+  if (!e) return;
+  const url = await getStoredPdfUrl(e.storageId);
+  if (!url) toast('This PDF file is not available on this device.', 'error');
+  showPdfInOverlay(e.title, url || '', caSafeName(e.pdfName || e.title), e.url || '');
+}
+async function downloadCAPDF(id) {
+  const e = (db.get('currentAffairs') || []).find(x => x.id === id);
+  if (!e) return;
+  let url = await getStoredPdfUrl(e.storageId);
+  if (!url && e.url && /\.pdf(\?|$)/i.test(e.url)) url = e.url;
+  if (!url) { toast('No downloadable PDF is attached to this entry.', 'error'); return; }
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = caSafeName(e.pdfName || e.title);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  if (url.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(url), 1500);
+  toast('Download started', 'success');
+}
+
 function openCAModal(id) {
   const items = db.get('currentAffairs') || [];
   const e = id ? items.find(x => x.id === id) : null;
+  _caFileObj = null;
+  _caStorageId = e ? (e.storageId || '') : '';
   document.getElementById('caEditId').value = e ? e.id : '';
   document.getElementById('caModalTitle').textContent = e ? 'Edit Current Affairs Entry' : 'Add Current Affairs Entry';
   document.getElementById('caTitle').value = e ? e.title : '';
@@ -3953,10 +4332,15 @@ function openCAModal(id) {
   document.getElementById('caSummary').value = e ? (e.summary || '') : '';
   document.getElementById('caContent').value = e ? (e.content || '') : '';
   document.getElementById('caUrl').value = e ? (e.url || '') : '';
+  const fileInput = document.getElementById('caFile');
+  if (fileInput) fileInput.value = '';
+  document.getElementById('caFileInfo').innerHTML = e && e.storageId
+    ? `<span class="tag tag-blue">📄 ${e.pdfName || 'Existing PDF'} kept — choose a new file to replace it</span>`
+    : '';
   openOverlay('caModal');
 }
 
-function saveCurrentAffair() {
+async function saveCurrentAffair() {
   const editId = document.getElementById('caEditId').value;
   const title = document.getElementById('caTitle').value.trim();
   const period = document.getElementById('caPeriod').value;
@@ -3976,23 +4360,45 @@ function saveCurrentAffair() {
     }
   }
 
-  const payload = { title, period, date, month, year, summary, content, url, updatedAt: new Date().toISOString() };
   let items = db.get('currentAffairs') || [];
+  const existing = editId ? items.find(e => e.id === editId) : null;
+  let storageId = existing ? (existing.storageId || '') : '';
+  let pdfName = existing ? (existing.pdfName || '') : '';
+  let pdfSize = existing ? (existing.pdfSize || '') : '';
+  if (_caFileObj) {
+    try {
+      if (!IDB.db) await IDB.open();
+      const newId = 'ca_' + uid();
+      await IDB.savePDF(newId, _caFileObj);
+      if (storageId && storageId !== newId && IDB.db) { try { await IDB.deletePDF(storageId); } catch (e) {} }
+      storageId = newId;
+      pdfName = _caFileObj.name;
+      pdfSize = (_caFileObj.size / 1024 / 1024).toFixed(1) + ' MB';
+    } catch (e) {
+      toast('Could not save this PDF file. Try a smaller file.', 'error');
+      return;
+    }
+  }
+
+  const payload = { title, period, date, month, year, summary, content, url, storageId, pdfName, pdfSize, updatedAt: new Date().toISOString() };
   if (editId) {
     items = items.map(e => e.id === editId ? { ...e, ...payload } : e);
     toast('Current affairs entry updated!', 'success');
   } else {
     items.push({ id: uid(), ...payload, createdAt: new Date().toISOString() });
-    toast('Current affairs entry added!', 'success');
+    toast('Current affairs entry added! Students can view and download its PDF.', 'success');
   }
   db.set('currentAffairs', items);
+  _caFileObj = null; _caStorageId = '';
   closeOverlay('caModal');
   renderACurrentAffairs(document.getElementById('adminMain'));
 }
 
-function deleteCurrentAffair(id) {
+async function deleteCurrentAffair(id) {
   if (!confirm('Delete this current affairs entry?')) return;
-  db.set('currentAffairs', (db.get('currentAffairs') || []).filter(e => e.id !== id));
+  const e = (db.get('currentAffairs') || []).find(x => x.id === id);
+  if (e && e.storageId && IDB.db) { try { await IDB.deletePDF(e.storageId); } catch (err) {} }
+  db.set('currentAffairs', (db.get('currentAffairs') || []).filter(x => x.id !== id));
   toast('Entry deleted', 'info');
   renderACurrentAffairs(document.getElementById('adminMain'));
 }
