@@ -1107,10 +1107,17 @@ body{background:var(--bg);color:var(--t1)}
   <div class="modal modal-lg">
     <div class="modal-title">Upload PDF / Study Material</div>
     <div class="f-row">
-      <div class="f"><label>Exam</label><select id="upExam" onchange="populateSubjectDropdown('upSubj','upExam');populateBatchDropdown('upBatch','upExam')"></select></div>
+      <div class="f"><label>Exam</label><select id="upExam" onchange="populateSubjectDropdown('upSubj','upExam')"></select></div>
       <div class="f"><label>Subject</label><select id="upSubj"></select></div>
     </div>
-    <div class="f"><label>Course / Batch (optional — locks this PDF for enrolled students)</label><select id="upBatch"><option value="">Free / Normal access</option></select></div>
+    <div class="f">
+      <label>Courses that can open this PDF <span style="color:var(--t3);font-weight:400">(select as many as you need)</span></label>
+      <div id="upCourses" style="display:flex;flex-direction:column;gap:.35rem;max-height:170px;overflow:auto;padding:.5rem .65rem;border:1px solid var(--b1);border-radius:10px"></div>
+      <label style="display:flex;align-items:center;gap:.45rem;font-size:.72rem;color:var(--t2);margin-top:.4rem;cursor:pointer">
+        <input type="checkbox" id="upAllCourses" style="width:auto" onchange="toggleAllPdfCourses(this.checked)"> Select / clear all courses
+      </label>
+      <div style="font-size:.68rem;color:var(--t3);margin-top:.3rem">Students enrolled in any selected course can open it. Leave all unchecked for normal (everyone) access.</div>
+    </div>
     <div class="f"><label>Document Title</label><input type="text" id="upTitle" placeholder="e.g. Ancient India Complete Notes"></div>
     <div class="f-row">
       <div class="f"><label>Category</label>
@@ -1139,7 +1146,7 @@ body{background:var(--bg);color:var(--t1)}
       <div id="upFileInfo" style="margin-top:.5rem"></div>
     </div>
     <div class="btn-row">
-      <button class="btn btn-p" onclick="savePdf()">Upload PDF</button>
+      <button class="btn btn-p" id="pdfSaveBtn" onclick="savePdf()">Upload PDF</button>
       <button class="btn btn-g" onclick="closeOverlay('uploadPdfModal')">Cancel</button>
     </div>
   </div>
@@ -1217,6 +1224,14 @@ body{background:var(--bg);color:var(--t1)}
 <div class="overlay" id="addMcqModal">
   <div class="modal modal-lg">
     <div class="modal-title">Add MCQ Question</div>
+    <div class="f-row">
+      <div class="f"><label>Exam</label><select id="mqExam" onchange="mqExamChanged()"></select></div>
+      <div class="f"><label>Subject</label><select id="mqSubject" onchange="mqSubjectChanged()"><option value="">— None —</option></select></div>
+    </div>
+    <div class="f-row">
+      <div class="f"><label>Section (optional)</label><select id="mqSection" onchange="mqSectionChanged()"><option value="">— None —</option></select></div>
+      <div class="f"><label>Chapter (optional)</label><select id="mqChapter"><option value="">— None —</option></select></div>
+    </div>
     <div class="f"><label>Question Text</label><textarea id="mqQ" rows="3" placeholder="Type your question here…"></textarea></div>
     <div class="f"><label>Option A</label><input type="text" id="mqA" placeholder="Option A"></div>
     <div class="f"><label>Option B</label><input type="text" id="mqB" placeholder="Option B"></div>
@@ -1226,7 +1241,7 @@ body{background:var(--bg);color:var(--t1)}
       <div class="f"><label>Correct Answer</label>
         <select id="mqCorrect"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select>
       </div>
-      <div class="f"><label>Add to Test</label><select id="mqTest"><option value="">Select test…</option></select></div>
+      <div class="f"><label>Add to Test (optional)</label><select id="mqTest"><option value="">Select test…</option></select></div>
     </div>
     <div class="f"><label>Access Type</label><select id="mqAccess">
       <option value="free">Free — visible to everyone</option>
@@ -1545,25 +1560,25 @@ body{background:var(--bg);color:var(--t1)}
   </div>
 </div>
 
-<!-- SUBSCRIPTION MODAL -->
+<!-- SUBSCRIPTION / ACCESS REQUEST MODAL -->
 <div class="overlay" id="subModal">
   <div class="modal" style="max-width:480px">
     <button class="modal-close" onclick="closeOverlay('subModal')">✕</button>
     <div class="sub-modal-wrap">
       <div class="sub-badge">🔒</div>
       <div class="modal-title">Premium Content</div>
-      <div class="modal-sub">This video is available for paid subscribers. Choose a plan to unlock all videos.</div>
+      <div class="modal-sub">This content is for paid students. Each course has its own fee — open <strong>Your Course</strong> to see the price and request access. If the admin has given you a subscription plan, choose it below and submit your payment proof.</div>
       <div class="plan-grid" id="planGrid">
         <div class="plan-c sel" onclick="selectPlan(this,'monthly')">
-          <div class="plan-price" style="color:var(--blue)">₹199</div>
-          <div class="plan-dur">per month</div>
-          <div class="plan-feat">✓ All videos<br>✓ All PDFs<br>✓ All tests<br>✓ Analytics</div>
+          <div class="plan-price" style="color:var(--blue)">Monthly</div>
+          <div class="plan-dur">subscription plan</div>
+          <div class="plan-feat">✓ Videos<br>✓ PDFs<br>✓ Tests<br>✓ Analytics</div>
         </div>
         <div class="plan-c pro" onclick="selectPlan(this,'yearly')">
-          <div style="font-size:.6rem;font-weight:800;color:var(--gold);margin-bottom:.2rem">BEST VALUE 🔥</div>
-          <div class="plan-price" style="color:var(--gold)">₹999</div>
-          <div class="plan-dur">per year (save 58%)</div>
-          <div class="plan-feat">✓ All videos<br>✓ All PDFs<br>✓ All tests<br>✓ Priority support</div>
+          <div style="font-size:.6rem;font-weight:800;color:var(--gold);margin-bottom:.2rem">BEST VALUE</div>
+          <div class="plan-price" style="color:var(--gold)">Yearly</div>
+          <div class="plan-dur">subscription plan</div>
+          <div class="plan-feat">✓ Videos<br>✓ PDFs<br>✓ Tests<br>✓ Priority support</div>
         </div>
       </div>
       <div style="background:var(--s2);border-radius:12px;padding:1rem;margin-bottom:1rem">
@@ -1571,10 +1586,10 @@ body{background:var(--bg);color:var(--t1)}
         <div id="payQrDisplay" style="display:flex;justify-content:center">
           <div class="qr-placeholder"><span style="font-size:2rem">📱</span><span style="font-size:.72rem;color:var(--t2);text-align:center">QR code will appear here<br>once admin uploads it</span></div>
         </div>
-        <div style="font-size:.7rem;color:var(--t2);margin-top:.75rem;text-align:center">After payment, click below to submit proof</div>
+        <div style="font-size:.7rem;color:var(--t2);margin-top:.75rem;text-align:center">Course fee is shown on each course. After payment, click below to submit proof.</div>
       </div>
       <button class="btn btn-p" style="width:100%" onclick="submitPaymentProof()">📤 I've Paid — Submit for Approval</button>
-      <div style="font-size:.68rem;color:var(--t3);margin-top:.75rem">Access activated within 24 hours after verification by admin</div>
+      <div style="font-size:.68rem;color:var(--t3);margin-top:.75rem">Access activated after verification by admin</div>
     </div>
   </div>
 </div>
@@ -1640,9 +1655,12 @@ body{background:var(--bg);color:var(--t1)}
     </select>
       <div style="font-size:.68rem;color:var(--t3);margin-top:.3rem">For paid entries, turn on “Includes Current Affairs access” in the course (Batches → Edit) that students buy, or give a student that course.</div>
     </div>
-    <div class="f" id="caCourseWrap" style="display:none"><label>Which courses can open this paid entry? (optional)</label>
+    <div class="f" id="caCourseWrap" style="display:none"><label>Which courses can open this paid entry? <span style="color:var(--t3);font-weight:400">(tick as many as you need)</span></label>
       <div id="caCourses" style="display:flex;flex-direction:column;gap:.35rem;max-height:160px;overflow:auto;padding:.5rem .65rem;border:1px solid var(--b1);border-radius:10px"></div>
-      <div style="font-size:.68rem;color:var(--t3);margin-top:.3rem">Tick the courses whose students may open it. If you tick none, any course that has “Includes Current Affairs access” turned on can open it.</div>
+      <label style="display:flex;align-items:center;gap:.45rem;font-size:.72rem;color:var(--t2);margin-top:.4rem;cursor:pointer">
+        <input type="checkbox" id="caAllCourses" style="width:auto" onchange="toggleAllCaCourses(this.checked)"> Select / clear all courses
+      </label>
+      <div style="font-size:.68rem;color:var(--t3);margin-top:.3rem">One entry can be shared with as many courses as you tick. If you tick none, any course that has “Includes Current Affairs access” turned on can open it.</div>
     </div>
     <div class="f"><label>PDF / Resource Link (optional)</label><input type="url" id="caUrl" placeholder="https://..."></div>
     <div class="f"><label>PDF File (optional — students can view and download it)</label>
@@ -2496,10 +2514,167 @@ const APP = {
   adminLogoUrl: null, adminLogoLetters: 'NK',
 };
 
+// ── VIEW / SESSION MEMORY ──
+// Refreshing or pressing Back used to drop the student/admin on the landing
+// page. The current page, section and signed-in student are remembered so the
+// app reopens exactly where it was, and Back returns to the previous app view
+// instead of reloading the home page.
+const NK_SESSION_KEY = 'nkge3__session';
+const NK_NAV_KEY = 'nkge3__nav';
+const NK_ADMIN_KEY = 'nkge3__admin';
+let _navSilent = false, _navTimer = null, _lastPushedView = '';
+
+function nkReadJson(key, fallback) {
+  try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch (e) { return fallback; }
+}
+function nkWriteJson(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+}
+function nkRemove(key) { try { localStorage.removeItem(key); } catch (e) {} }
+function nkSaveSession(userId) {
+  if (!userId) return;
+  nkWriteJson(NK_SESSION_KEY, { userId, at: Date.now() });
+}
+function nkClearSession() {
+  nkRemove(NK_SESSION_KEY);
+  nkRemove(NK_NAV_KEY);
+  try { sessionStorage.removeItem(NK_ADMIN_KEY); } catch (e) {}
+}
+function nkAdminActive() {
+  try { return sessionStorage.getItem(NK_ADMIN_KEY) === '1'; } catch (e) { return false; }
+}
+function nkSetAdmin(on) {
+  try {
+    if (on) sessionStorage.setItem(NK_ADMIN_KEY, '1');
+    else sessionStorage.removeItem(NK_ADMIN_KEY);
+  } catch (e) {}
+}
+function nkCurrentView() {
+  const active = document.querySelector('.page.active');
+  return {
+    page: active ? active.id : 'page-land',
+    sec: APP.currentSec || '',
+    sub: APP.currentSFilter || '',
+    examId: APP.currentExam ? APP.currentExam.id : '',
+    adminSec: APP.currentASec || '',
+    scrollY: Math.round(window.scrollY || 0),
+  };
+}
+function nkViewSignature(view) {
+  return [view.page, view.sec, view.sub, view.examId, view.adminSec].join('|');
+}
+function nkSaveView(push) {
+  if (_navSilent) return;
+  clearTimeout(_navTimer);
+  _navTimer = setTimeout(() => {
+    const view = nkCurrentView();
+    nkWriteJson(NK_NAV_KEY, view);
+    // Cloud polling repaints the same screen every few seconds; only real
+    // navigation should create a new Back step.
+    if (push) {
+      const sig = nkViewSignature(view);
+      if (sig === _lastPushedView) return;
+      _lastPushedView = sig;
+      try { history.pushState({ nkView: view }, ''); } catch (e) {}
+    }
+  }, 30);
+}
+function nkCloseOverlays() {
+  document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open'));
+}
+function nkApplyView(view) {
+  if (!view || !view.page) return;
+  const wasSilent = _navSilent;
+  _navSilent = true;
+  try {
+    nkCloseOverlays();
+    if (view.page === 'page-land') {
+      showPage('page-land');
+    } else if (view.page === 'page-admin') {
+      if (nkAdminActive() || APP.role === 'admin') {
+        APP.role = 'admin';
+        showPage('page-admin');
+        aNav(view.adminSec || 'a-overview');
+      } else {
+        showPage('page-adminGate');
+      }
+    } else if (view.page === 'page-adminGate') {
+      showPage('page-adminGate');
+    } else if (APP.user && (view.page === 'page-student' || view.page === 'page-my-courses')) {
+      const exams = getExams();
+      if (view.examId) {
+        const ex = exams.find(e => e.id === view.examId);
+        if (ex) APP.currentExam = ex;
+      }
+      enterStudentDash();
+      if (view.page === 'page-my-courses') openMyCourses();
+      else if (view.sec && view.sec !== 's-home') sNav(view.sec, view.sub || undefined);
+    } else {
+      showPage(view.page);
+    }
+  } finally {
+    _navSilent = wasSilent;
+  }
+  nkWriteJson(NK_NAV_KEY, view);
+  _lastPushedView = nkViewSignature(view);
+  if (view.scrollY) setTimeout(() => { try { window.scrollTo(0, view.scrollY); } catch (e) {} }, 60);
+}
+function nkRestoreView() {
+  const nav = nkReadJson(NK_NAV_KEY, null) || {};
+  const wasSilent = _navSilent;
+  _navSilent = true;
+  try {
+    if (nkAdminActive()) {
+      APP.role = 'admin';
+      publishSeedExams();
+      showPage('page-admin');
+      aNav(nav.adminSec || 'a-overview');
+      updateCloudBadge();
+    } else {
+      const sess = nkReadJson(NK_SESSION_KEY, null);
+      const user = sess && sess.userId ? (db.get('students') || []).find(s => s && s.id === sess.userId) : null;
+      const wantsStudent = !nav.page || nav.page === 'page-student' || nav.page === 'page-my-courses';
+      if (user && studentSessionActive(user) && wantsStudent) {
+        APP.user = user; APP.role = 'student';
+        const exams = getExams();
+        APP.currentExam = exams.find(e => e.id === (nav.examId || user.exam)) || exams[0];
+        enterStudentDash();
+        if (nav.page === 'page-my-courses') openMyCourses();
+        else if (nav.sec && nav.sec !== 's-home') sNav(nav.sec, nav.sub || undefined);
+        CLOUD.resyncOwn();
+      } else if (user && studentSessionActive(user) && nav.page) {
+        APP.user = user; APP.role = 'student';
+        const exams = getExams();
+        APP.currentExam = exams.find(e => e.id === (nav.examId || user.exam)) || exams[0];
+        showPage(nav.page);
+      } else if (nav.page === 'page-adminGate') {
+        showPage('page-adminGate');
+      }
+    }
+  } catch (e) {
+    console.warn('Could not restore the last screen', e);
+  } finally {
+    _navSilent = wasSilent;
+  }
+  const current = nkCurrentView();
+  _lastPushedView = nkViewSignature(current);
+  try { history.replaceState({ nkView: current }, ''); } catch (e) {}
+  if (nav.scrollY) setTimeout(() => { try { window.scrollTo(0, nav.scrollY); } catch (e) {} }, 80);
+}
+window.addEventListener('popstate', e => {
+  if (!e.state || !e.state.nkView) return;
+  nkApplyView(e.state.nkView);
+});
+window.addEventListener('pagehide', () => { nkWriteJson(NK_NAV_KEY, nkCurrentView()); });
+
 function showPage(id) {
+  const adminPage = document.getElementById('page-admin');
+  const wasAdmin = !!(adminPage && adminPage.classList.contains('active'));
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   window.scrollTo(0, 0);
+  if (wasAdmin && id !== 'page-admin') nkSetAdmin(false);
+  nkSaveView(true);
 }
 function goLand() { showPage('page-land'); updateLandStats(); }
 
@@ -2914,6 +3089,7 @@ async function doLogin() {
       const exams = getExams();
       APP.currentExam = exams.find(e => e.id === user.exam) || exams[0];
     }
+    nkSaveSession(user.id);
     CLOUD.resyncOwn();
     closeOverlay('authModal');
     toast('Welcome back, ' + (user.firstName || user.name || '') + '!', 'success');
@@ -2951,6 +3127,7 @@ function doReg() {
   const user = { id: uid(), firstName: first, lastName: last, name: first + ' ' + last, email, phone: ph.phone, pass, exam, joinedAt: new Date().toISOString() };
   students.push(user);
   APP.user = user; APP.role = 'student'; // set first: the cloud save adds this student's own record
+  nkSaveSession(user.id);
   db.set('students', students);
   CLOUD.flush(); // save the new account right away instead of waiting for the debounce
   const exams = getExams();
@@ -3003,6 +3180,7 @@ function startDemo() {
       demo.sessionExpiry = null; // the demo must always be usable
     }
     APP.user = demo; APP.role = 'student'; // set first: the cloud save adds this student's own record
+    nkSaveSession(demo.id);
     db.set('students', students);
     CLOUD.flush();
     const exams = getExams();
@@ -3020,6 +3198,7 @@ function startDemo() {
 function logout() {
   APP.user = null; APP.role = null; APP.currentExam = null;
   clearInterval(APP.testTimer);
+  nkClearSession();
   toast('Logged out', 'info');
   goLand();
 }
@@ -3033,6 +3212,7 @@ function adminLogin() {
   if (pass === stored) {
     document.getElementById('adminPass').value = '';
     APP.role = 'admin';
+    nkSetAdmin(true);
     showPage('page-admin');
     publishSeedExams();
     aNav('a-overview');
@@ -3117,6 +3297,7 @@ function sNav(sec, filter) {
   else if (sec === 's-plan') renderSPlan(main, exam);
   else if (sec === 's-leaderboard') renderSLeaderboard(main, exam);
   else if (sec === 's-downloads') renderSDownloads(main);
+  nkSaveView(true);
 }
 let _batchFilter = '', _pdfBatchFilter = '';
 let _enrCount = null; // how many courses this student had unlocked when we last looked
@@ -3124,7 +3305,7 @@ let _enrCount = null; // how many courses this student had unlocked when we last
 // ── STUDENT HOME ──
 function renderSHome(el, exam) {
   const vids = (db.get('videos') || []).filter(v => v.examId === exam.id);
-  const pdfs = (db.get('pdfs') || []).filter(p => p.examId === exam.id);
+  const pdfs = (db.get('pdfs') || []).filter(p => pdfInExam(p, exam.id));
   const tests = (db.get('tests') || []).filter(t => t.examId === exam.id);
   const results = (db.get('results') || []).filter(r => r.userId === APP.user.id && r.examId === exam.id);
   const avg = results.length ? Math.round(results.reduce((a, r) => a + r.pct, 0) / results.length) : 0;
@@ -3218,7 +3399,7 @@ function renderCourseCards(batches) {
         const enrolled = isEnrolled(b.id);
         const pending = pendingCourseRequest(b.id);
         const vc = (db.get('videos') || []).filter(v => v.batchId === b.id).length;
-        const pc = (db.get('pdfs') || []).filter(p => p.batchId === b.id).length;
+        const pc = (db.get('pdfs') || []).filter(p => pdfInCourse(p, b.id)).length;
         const subjects = getBatchSubjects(b);
         const subjectHtml = subjects.length
           ? subjects.map(s => {
@@ -3787,11 +3968,11 @@ function closeVid() {
 
 // ── STUDENT PDFs ──
 function renderSPDFs(el, exam, filterSubjId) {
-  const allPdfs = (db.get('pdfs') || []).filter(p => p.examId === exam.id);
+  const allPdfs = (db.get('pdfs') || []).filter(p => pdfInExam(p, exam.id));
   const subjects = (db.get('subjects') || DEFAULT_SUBJECTS)[exam.id] || [];
   const batches = (db.get('batches') || {})[exam.id] || [];
   let filtered = filterSubjId ? allPdfs.filter(p => p.subjectId === filterSubjId) : allPdfs;
-  if (_pdfBatchFilter) filtered = filtered.filter(p => p.batchId === _pdfBatchFilter);
+  if (_pdfBatchFilter) filtered = filtered.filter(p => pdfInCourse(p, _pdfBatchFilter));
 
   el.innerHTML = `
     <div class="dash-hd">
@@ -3820,7 +4001,8 @@ function renderSPDFs(el, exam, filterSubjId) {
             <div class="pdf-subj">
               <span class="tag tag-${p.category === 'PYQ' ? 'gold' : p.category === 'Notes' ? 'blue' : 'purple'}">${p.category || 'Notes'}</span>
               ${p.isPaid ? '<span class="tag tag-gold">⭐ Paid</span>' : '<span class="tag tag-green">Free</span>'}
-              ${p.batch ? `<span class="tag ${locked ? 'tag-gold' : 'tag-green'}">${locked ? '🔒 ' : '✓ '}${p.batch}</span>` : ''}
+              ${pdfCourseNames(p).slice(0, 2).map(n => `<span class="tag ${locked ? 'tag-gold' : 'tag-green'}">${locked ? '🔒 ' : '✓ '}${esc(n)}</span>`).join('')}
+              ${pdfCourseNames(p).length > 2 ? `<span class="tag tag-blue">+${pdfCourseNames(p).length - 2} more</span>` : ''}
             </div>
             ${!locked && (p.storageId || p.url || p.link) ? `<button class="btn btn-g btn-xs" style="margin-top:.55rem" onclick="event.stopPropagation();downloadPDF('${p.id}')">⬇ Download PDF</button>` : ''}
           </div>
@@ -3835,17 +4017,19 @@ function showPdfInOverlay(title, url, downloadName, linkUrl, pdfId) {
   const linkEl = document.getElementById('pdfOpenLink');
   const dlEl = document.getElementById('pdfDownloadLink');
   if (_pdfObjectUrl && _pdfObjectUrl !== url) URL.revokeObjectURL(_pdfObjectUrl);
-  if (url && url.startsWith('blob:')) _pdfObjectUrl = url;
+  _pdfObjectUrl = (url && url.startsWith('blob:')) ? url : null;
   document.getElementById('pdfTitle').textContent = title || 'PDF';
   frame.srcdoc = '';
+  frame.removeAttribute('src');
+  const openUrl = url || linkUrl || '';
   if (url) {
+    // Use object-style navigation via src; blob: URLs work reliably in iframes.
     frame.src = url;
     if (dlEl && downloadName) { dlEl.href = url; dlEl.download = downloadName; dlEl.style.display = ''; }
     else if (dlEl) { dlEl.style.display = 'none'; dlEl.removeAttribute('href'); }
   } else {
-    frame.removeAttribute('src');
     if (dlEl) { dlEl.style.display = 'none'; dlEl.removeAttribute('href'); }
-    frame.srcdoc = `<html><body style="background:#f6fbff;color:#0e2a47;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;flex-direction:column;gap:1rem;text-align:center"><div style="font-size:4rem">&#128196;</div><h2>${title || 'PDF'}</h2><p style="color:#51708d;max-width:400px">Use the Open Link button above to view this document, or ask the admin to upload the PDF file.</p></body></html>`;
+    frame.srcdoc = `<html><body style="background:#f6fbff;color:#0e2a47;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;flex-direction:column;gap:1rem;text-align:center;padding:24px"><div style="font-size:4rem">&#128196;</div><h2 style="margin:0">${esc(title || 'PDF')}</h2><p style="color:#51708d;max-width:420px;line-height:1.7;margin:0">This PDF could not be shown inside the app. Use the button above to open it in a new tab${linkUrl ? ', or download it from the source link.' : '.'}</p>${openUrl ? `<p><a href="${esc(openUrl)}" target="_blank" rel="noopener" style="display:inline-block;background:#2f81f7;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:700">Open PDF</a></p>` : ''}</body></html>`;
   }
   if (dlEl && pdfId) {
     // Library PDFs download through downloadPDF() so the file is also listed in the student's Downloads.
@@ -3853,7 +4037,8 @@ function showPdfInOverlay(title, url, downloadName, linkUrl, pdfId) {
     dlEl.onclick = ev => { ev.preventDefault(); downloadPDF(pdfId); };
   } else if (dlEl) dlEl.onclick = null;
   if (linkEl) {
-    if (linkUrl) { linkEl.href = linkUrl; linkEl.style.display = ''; }
+    const target = linkUrl || url || '';
+    if (target) { linkEl.href = target; linkEl.style.display = ''; }
     else { linkEl.style.display = 'none'; linkEl.removeAttribute('href'); }
   }
   document.getElementById('pdfOverlay').classList.add('open');
@@ -3867,6 +4052,30 @@ async function getStoredPdfUrl(storageId) {
     const rec = await IDB.getPDF(storageId);
     return rec && rec.blob ? URL.createObjectURL(rec.blob) : null;
   } catch (e) { return null; }
+}
+
+// GitHub raw files are served as application/octet-stream with X-Frame-Options: deny,
+// so an iframe cannot render them. Fetch the bytes and hand the browser a real PDF blob.
+async function pdfDisplayUrl(url) {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  if (/^blob:|^data:/i.test(raw)) return raw;
+  // Google Drive's preview page is meant to be embedded directly.
+  if (/drive\.google\.com\/file\/d\//i.test(raw) && /\/preview(?:\?|$)/i.test(raw)) return raw;
+  if (!/^https?:\/\//i.test(raw)) return raw;
+  try {
+    const res = await fetch(raw, { mode: 'cors', cache: 'force-cache' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const buf = await res.arrayBuffer();
+    const head = new Uint8Array(buf.slice(0, 4));
+    const isPdf = head[0] === 0x25 && head[1] === 0x50 && head[2] === 0x44 && head[3] === 0x46; // %PDF
+    const srcType = (res.headers.get('content-type') || '').split(';')[0].trim();
+    const type = isPdf ? 'application/pdf' : (srcType && srcType !== 'application/octet-stream' ? srcType : 'application/pdf');
+    return URL.createObjectURL(new Blob([buf], { type }));
+  } catch (e) {
+    console.warn('PDF display fetch failed, using direct URL', e);
+    return raw;
+  }
 }
 // Turns a pasted PDF link into something the app can show and save.
 //   embed    – address that can be shown inside the app (null = only opens in a new tab)
@@ -3909,11 +4118,19 @@ async function openPDF(id) {
   } else if (p.url) {
     url = p.url;
   }
-  if (url) { showPdfInOverlay(p.title, url, null, p.link, p.id); return; }
-  const info = pdfLinkInfo(p.link);
-  if (info && info.embed) { showPdfInOverlay(p.title, info.embed, null, p.link, p.id); return; }
-  if (p.link) { window.open(p.link, '_blank', 'noopener'); return; }
-  showPdfInOverlay(p.title, '', '', '');
+  // Guard broken/legacy values (e.g. blob:null/..., file:// on another device).
+  if (/^blob:null/i.test(url) || /^file:\/\//i.test(url)) url = '';
+  const safeLink = (p.link && !/^file:\/\//i.test(p.link) && !/^blob:null/i.test(p.link)) ? p.link : '';
+  if (url) {
+    try { toast('Opening PDF…', 'info', 1200); } catch (e) {}
+    const display = await pdfDisplayUrl(url);
+    showPdfInOverlay(p.title, display, null, safeLink || (/^https?:|^blob:|^data:/i.test(url) ? url : ''), p.id);
+    return;
+  }
+  const info = pdfLinkInfo(safeLink);
+  if (info && info.embed) { showPdfInOverlay(p.title, info.embed, null, safeLink, p.id); return; }
+  if (safeLink) { window.open(safeLink, '_blank', 'noopener'); return; }
+  showPdfInOverlay(p.title, '', '', safeLink);
 }
 async function downloadPDF(id) {
   const pdfs = db.get('pdfs') || [];
@@ -3973,10 +4190,11 @@ function removeDownload(type, id) {
 function closePDF() {
   document.getElementById('pdfOverlay').classList.remove('open');
   const frame = document.getElementById('pdfFrame');
-  frame.removeAttribute('src'); frame.srcdoc = '';
+  frame.src = 'about:blank';
+  frame.srcdoc = '';
   if (_pdfObjectUrl) { URL.revokeObjectURL(_pdfObjectUrl); _pdfObjectUrl = null; }
   const dl = document.getElementById('pdfDownloadLink');
-  if (dl) { dl.style.display = 'none'; dl.removeAttribute('href'); }
+  if (dl) { dl.style.display = 'none'; dl.removeAttribute('href'); dl.removeAttribute('download'); dl.onclick = null; }
 }
 
 // ── STUDENT TESTS ──
@@ -4487,12 +4705,13 @@ function aNav(sec) {
   else if (sec === 'a-currentaffairs') renderACurrentAffairs(main);
   else if (sec === 'a-settings') renderASettings(main);
   else if (sec === 'a-payments') renderAPayments(main);
+  nkSaveView(true);
 }
 
 function populateExamDropdowns() {
   const exams = db.get('exams') || DEFAULT_EXAMS;
   const opts = exams.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
-  ['uvExam', 'upExam', 'ctExam', 'chExam', 'subjExam', 'batchExam'].forEach(id => {
+  ['uvExam', 'upExam', 'ctExam', 'chExam', 'subjExam', 'batchExam', 'mqExam'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.innerHTML = opts;
   });
@@ -4529,10 +4748,36 @@ function populateSubSubj(targetId, subjSelectId, examSelectId) {
   if (el) el.innerHTML = `<option value="">None</option>` + (subj?.sub || []).map(ss => `<option value="${ss.id}">${ss.name}</option>`).join('');
 }
 
-function populateTestDropdown() {
-  const tests = db.get('tests') || [];
+function populateTestDropdown(examId, subjectId) {
+  const tests = (db.get('tests') || []).filter(t => (!examId || t.examId === examId) && (!subjectId || t.subjectId === subjectId));
   const el = document.getElementById('mqTest');
-  if (el) el.innerHTML = '<option value="">Select test…</option>' + tests.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+  if (el) el.innerHTML = '<option value="">— No test / standalone question —</option>' + tests.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+}
+
+function mqExamChanged() {
+  const examId = document.getElementById('mqExam')?.value;
+  const subjEl = document.getElementById('mqSubject');
+  const subjects = (db.get('subjects') || DEFAULT_SUBJECTS)[examId] || [];
+  if (subjEl) subjEl.innerHTML = '<option value="">— None —</option>' + subjects.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  mqSubjectChanged();
+}
+function mqSubjectChanged() {
+  const examId = document.getElementById('mqExam')?.value;
+  const subjectId = document.getElementById('mqSubject')?.value;
+  const secEl = document.getElementById('mqSection');
+  const sec = getSections(examId, subjectId);
+  if (secEl) secEl.innerHTML = '<option value="">— None —</option>' + sec.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
+  populateTestDropdown(examId, subjectId);
+  mqSectionChanged();
+}
+function mqSectionChanged() {
+  const examId = document.getElementById('mqExam')?.value;
+  const subjectId = document.getElementById('mqSubject')?.value;
+  const sectionId = document.getElementById('mqSection')?.value;
+  const chEl = document.getElementById('mqChapter');
+  const sec = getSections(examId, subjectId).find(s => s.id === sectionId);
+  const chapters = sec ? (sec.chapters || []) : [];
+  if (chEl) chEl.innerHTML = '<option value="">— None —</option>' + chapters.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
 }
 
 // ── ADMIN OVERVIEW ──
@@ -4572,7 +4817,7 @@ function renderAOverview(el) {
         ${exams.slice(0, 6).map(e => {
           const ev = (db.get('videos') || []).filter(v => v.examId === e.id).length;
           const et = (db.get('tests') || []).filter(t => t.examId === e.id).length;
-          const ep = (db.get('pdfs') || []).filter(p => p.examId === e.id).length;
+          const ep = (db.get('pdfs') || []).filter(p => pdfInExam(p, e.id)).length;
           return `<div class="list-item"><div class="li-icon" style="background:rgba(91,158,249,.1);font-size:1.1rem">${e.icon}</div>
             <div class="li-info"><div class="li-name">${e.name}</div><div class="li-meta">🎥 ${ev} · 📄 ${ep} · ✅ ${et}</div></div>
           </div>`;
@@ -4941,7 +5186,35 @@ function previewVid(id) {
 }
 
 // ── ADMIN PDFs ──
-let _pdfFileUrl = '', _pdfFileObj = null;
+let _pdfFileUrl = '', _pdfFileObj = null, _pdfEditId = null;
+
+// A PDF can belong to several courses. Older PDFs saved a single batchId, so
+// that one is treated as a one-item course list.
+function pdfCourseIds(p) {
+  const ids = Array.isArray(p && p.courseIds) ? p.courseIds.filter(Boolean) : [];
+  if (!ids.length && p && p.batchId) ids.push(p.batchId);
+  return ids;
+}
+function pdfInCourse(p, courseId) {
+  return !!courseId && pdfCourseIds(p).includes(courseId);
+}
+function pdfInExam(p, examId) {
+  if (!p) return false;
+  if (p.examId === examId) return true;
+  return pdfCourseIds(p).some(id => { const c = courseById(id); return c && c.examId === examId; });
+}
+function pdfCourseNames(p) {
+  return pdfCourseIds(p).map(id => { const c = courseById(id); return c ? c.name : ''; }).filter(Boolean);
+}
+function pdfCourseChecks(chosen) {
+  const all = db.get('batches') || {};
+  return Object.keys(all).flatMap(ex => (all[ex] || []).map(b =>
+    `<label style="display:flex;align-items:center;gap:.5rem;font-size:.8rem;cursor:pointer"><input type="checkbox" class="upCourseCk" value="${esc(b.id)}" style="width:auto" ${chosen.has(b.id) ? 'checked' : ''}> 📦 ${esc(b.name)} <span style="color:var(--t3)">· ${esc(ex)}</span>${b.price ? ` <span style="color:var(--t3)">· ₹${esc(b.price)}</span>` : ''}</label>`
+  )).join('') || '<span style="font-size:.76rem;color:var(--t3)">No courses created yet — add a course first, then assign this PDF to it.</span>';
+}
+function toggleAllPdfCourses(checked) {
+  document.querySelectorAll('.upCourseCk').forEach(c => { c.checked = !!checked; });
+}
 function renderAPDFs(el) {
   const pdfs = db.get('pdfs') || [];
   el.innerHTML = `
@@ -4959,11 +5232,13 @@ function renderAPDFs(el) {
               <td><span class="tag tag-blue">${p.examId}</span></td>
               <td>${p.subject || '—'}</td>
               <td><span class="tag tag-purple">${p.category || 'Notes'}</span></td>
-              <td>${p.isPaid ? '<span class="tag tag-gold">⭐ Paid</span>' : '<span class="tag tag-green">Free</span>'}</td>
+              <td>${p.isPaid ? '<span class="tag tag-gold">⭐ Paid</span>' : '<span class="tag tag-green">Free</span>'}
+                ${pdfCourseIds(p).length ? `<div style="margin-top:.25rem"><span class="tag tag-blue" title="${esc(pdfCourseNames(p).join(', '))}">📦 ${pdfCourseIds(p).length} course${pdfCourseIds(p).length > 1 ? 's' : ''}</span> <span style="font-size:.64rem;color:var(--t3)">${esc(pdfCourseNames(p).slice(0, 2).join(', '))}${pdfCourseIds(p).length > 2 ? '…' : ''}</span></div>` : '<div style="font-size:.62rem;color:var(--t3);margin-top:.25rem">All students</div>'}</td>
               <td>${p.pages || '—'}</td>
               <td>${(p.storageId || p.url) ? (p.link ? '📄 File + 🔗 Link' : '📄 Saved File') : (p.link ? '🔗 Link' : '—')}</td>
               <td>
                 ${(p.storageId || p.url || p.link) ? `<button class="btn btn-green btn-xs" onclick="openPDF('${p.id}')">View</button>` : ''}
+                <button class="btn btn-g btn-xs" onclick="openPdfModal('${p.id}')">Edit</button>
                 <button class="btn btn-danger btn-xs" onclick="deletePDF('${p.id}')">Delete</button>
               </td>
             </tr>`).join('') : `<tr><td colspan="9" style="text-align:center;color:var(--t3);padding:2rem">No PDFs yet</td></tr>`}
@@ -4973,20 +5248,41 @@ function renderAPDFs(el) {
     </div>`;
 }
 
-function openPdfModal() {
+function openPdfModal(id) {
+  const editing = id ? (db.get('pdfs') || []).find(p => p.id === id) : null;
+  _pdfEditId = editing ? editing.id : null;
   _pdfFileUrl = ''; _pdfFileObj = null;
   const info = document.getElementById('upFileInfo');
   if (info) info.innerHTML = '';
   const file = document.getElementById('upFile');
   if (file) file.value = '';
-  document.getElementById('upTitle').value = '';
-  document.getElementById('upPages').value = '';
-  document.getElementById('upLink').value = '';
-  document.getElementById('upAccess').value = 'free';
-  document.getElementById('upCat').value = 'Notes';
+  document.getElementById('upTitle').value = editing ? (editing.title || '') : '';
+  document.getElementById('upPages').value = editing ? (editing.pages || '') : '';
+  document.getElementById('upLink').value = editing ? (editing.link || '') : '';
+  document.getElementById('upAccess').value = editing && editing.isPaid ? 'paid' : 'free';
+  document.getElementById('upCat').value = editing ? (editing.category || 'Notes') : 'Notes';
   populateExamDropdowns();
+  const examEl = document.getElementById('upExam');
+  if (editing && examEl) examEl.value = editing.examId;
   populateSubjectDropdown('upSubj', 'upExam');
-  populateBatchDropdown('upBatch', 'upExam');
+  if (editing) {
+    const subjEl = document.getElementById('upSubj');
+    if (subjEl && editing.subjectId) subjEl.value = editing.subjectId;
+  }
+  const chosen = new Set(pdfCourseIds(editing));
+  document.getElementById('upCourses').innerHTML = pdfCourseChecks(chosen);
+  const allEl = document.getElementById('upAllCourses');
+  if (allEl) allEl.checked = false;
+  const modal = document.getElementById('uploadPdfModal');
+  const titleEl = modal && modal.querySelector('.modal-title');
+  if (titleEl) titleEl.textContent = editing ? 'Edit PDF / Study Material' : 'Upload PDF / Study Material';
+  const saveBtn = document.getElementById('pdfSaveBtn');
+  if (saveBtn) saveBtn.textContent = editing ? 'Save Changes' : 'Upload PDF';
+  if (info) {
+    info.innerHTML = editing && (editing.storageId || editing.url)
+      ? `<span class="tag tag-blue">📄 ${esc(editing.title || 'Existing file')} — file kept. Choose a new file only if you want to replace it.</span>`
+      : '';
+  }
   openOverlay('uploadPdfModal');
 }
 
@@ -5002,19 +5298,27 @@ function handlePdfFile(input) {
 async function savePdf() {
   const examId = document.getElementById('upExam').value;
   const subjId = document.getElementById('upSubj').value;
-  const batchId = document.getElementById('upBatch')?.value || '';
+  const courseIds = [...document.querySelectorAll('.upCourseCk:checked')].map(c => c.value);
   const title = document.getElementById('upTitle').value.trim();
   const category = document.getElementById('upCat').value;
   const pages = document.getElementById('upPages').value;
   const link = document.getElementById('upLink').value.trim();
   const isPaid = document.getElementById('upAccess').value === 'paid';
-  if (!examId || !title || (!_pdfFileObj && !link)) { toast('Select exam, enter title, and upload a PDF or paste a link', 'error'); return; }
-  let storageId = '';
-  let cloudUrl = '';
+  const pdfs = db.get('pdfs') || [];
+  const editing = _pdfEditId ? pdfs.find(p => p.id === _pdfEditId) : null;
+  const hasExistingFile = !!(editing && (editing.storageId || editing.url));
+  if (!examId || !title || (!_pdfFileObj && !link && !hasExistingFile)) {
+    toast('Select exam, enter title, and upload a PDF or paste a link', 'error'); return;
+  }
+  let storageId = editing ? (editing.storageId || '') : '';
+  let cloudUrl = editing ? (editing.url || '') : '';
+  let oldStorage = '', oldUrl = '';
   if (_pdfFileObj) {
     try {
       toast('Uploading PDF to cloud…', 'info');
-      cloudUrl = await CLOUD.upload(_pdfFileObj, 'pdfs');
+      const newUrl = await CLOUD.upload(_pdfFileObj, 'pdfs');
+      oldStorage = storageId; oldUrl = cloudUrl;
+      storageId = ''; cloudUrl = newUrl;
     } catch (e) {
       toast('Could not upload the PDF to cloud storage: ' + e.message, 'error');
       return;
@@ -5022,21 +5326,30 @@ async function savePdf() {
   }
   const subjects = (db.get('subjects') || DEFAULT_SUBJECTS)[examId] || [];
   const subj = subjects.find(s => s.id === subjId);
-  const batches = (db.get('batches') || {})[examId] || [];
-  const batch = batches.find(b => b.id === batchId);
-  const pdfs = db.get('pdfs') || [];
-  pdfs.push({
-    id: uid(), examId, subjectId: subjId, subject: subj?.name || '',
-    batchId: batchId || null, batch: batch?.name || '',
+  const courseNames = courseIds.map(id => { const c = courseById(id); return c ? c.name : ''; }).filter(Boolean);
+  const record = {
+    examId, subjectId: subjId, subject: subj?.name || '',
+    batchId: courseIds[0] || null, batch: courseNames.join(', '), courseIds,
     title, category, pages: pages || '?',
-    size: _pdfFileObj ? ((_pdfFileObj.size / 1024 / 1024).toFixed(1) + ' MB') : (link ? 'Link' : '?'),
-    storageId, url: cloudUrl, link, isPaid, uploadedAt: new Date().toISOString(),
-  });
+    size: _pdfFileObj ? ((_pdfFileObj.size / 1024 / 1024).toFixed(1) + ' MB')
+      : (editing && editing.size ? editing.size : (link ? 'Link' : '?')),
+    storageId, url: cloudUrl, link, isPaid, updatedAt: new Date().toISOString(),
+  };
+  if (editing) {
+    pdfs[pdfs.findIndex(p => p.id === editing.id)] = Object.assign({}, editing, record);
+  } else {
+    pdfs.push(Object.assign({ id: uid(), uploadedAt: new Date().toISOString() }, record));
+  }
   db.set('pdfs', pdfs);
+  if (oldUrl) CLOUD.remove(oldUrl);
+  if (oldStorage) {
+    if (/^https?:\/\//i.test(oldStorage)) CLOUD.remove(oldStorage);
+    else if (IDB.db) { try { await IDB.deletePDF(oldStorage); } catch (e) {} }
+  }
   if (_pdfFileUrl) URL.revokeObjectURL(_pdfFileUrl);
-  _pdfFileUrl = ''; _pdfFileObj = null;
+  _pdfFileUrl = ''; _pdfFileObj = null; _pdfEditId = null;
   closeOverlay('uploadPdfModal');
-  toast('PDF saved! Students can now view and download it.', 'success');
+  toast(editing ? 'PDF updated!' : 'PDF saved! Students can now view and download it.', 'success');
   renderAPDFs(document.getElementById('adminMain'));
 }
 
@@ -5230,33 +5543,53 @@ function deleteTest(id) {
 
 // ── ADMIN MCQ ──
 function renderAMCQ(el) {
-  const mcqs = db.get('mcqs') || [];
+  const all = db.get('mcqs') || [];
+  const exams = db.get('exams') || DEFAULT_EXAMS;
+  const examId = (APP.mcqExam && exams.find(e => e.id === APP.mcqExam)) ? APP.mcqExam : ((exams[0] && exams[0].id) || '');
+  APP.mcqExam = examId;
+  const exam = exams.find(e => e.id === examId) || exams[0];
+  const subjects = (db.get('subjects') || DEFAULT_SUBJECTS)[examId] || [];
+  const mcqs = all.filter(q => !examId || q.examId === examId);
+  const subjectName = id => (subjects.find(s => s.id === id) || {}).name || id || '';
+  const sectionName = (sid, secId) => { const sec = getSections(examId, sid).find(s => s.id === secId); return sec ? sec.name : (secId || ''); };
+  const chapterName = (sid, secId, chId) => { const sec = getSections(examId, sid).find(s => s.id === secId); const ch = sec && (sec.chapters || []).find(c => c.id === chId); return ch ? ch.name : (chId || ''); };
+
   el.innerHTML = `
-    <div class="dash-hd"><div class="dash-title">❓ MCQ Bank</div><div class="dash-sub">${mcqs.length} questions</div></div>
-    <div style="margin-bottom:1rem">
+    <div class="dash-hd"><div class="dash-title">❓ MCQ Bank</div><div class="dash-sub">${mcqs.length} question${mcqs.length === 1 ? '' : 's'} for ${exam ? esc(exam.name) : 'this exam'}</div></div>
+    <div style="margin-bottom:1rem;display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end">
+      <div class="f" style="margin:0;min-width:220px"><label>Exam</label>
+        <select onchange="APP.mcqExam=this.value;renderAMCQ(document.getElementById('adminMain'))">${exams.map(e => `<option value="${e.id}" ${e.id===examId?'selected':''}>${e.icon || ''} ${esc(e.name)}</option>`).join('')}</select>
+      </div>
       <button class="btn btn-p" onclick="openAddMcqModal()">+ Add Question</button>
     </div>
     <div style="display:flex;flex-direction:column;gap:.75rem">
-      ${mcqs.map((q, i) => `
+      ${mcqs.map((q, i) => {
+        const test = (db.get('tests') || []).find(t => t.id === q.testId);
+        const parts = [q.examId, subjectName(q.subjectId) || q.topic, sectionName(q.subjectId, q.sectionId), chapterName(q.subjectId, q.sectionId, q.chapterId)].filter(Boolean);
+        return `
         <div class="card">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem">
             <div style="flex:1">
-              <div style="font-size:.68rem;color:var(--blue);font-weight:700;margin-bottom:.3rem">#${i + 1} · ${q.examId || ''} · ${q.topic || ''} ${q.isPaid ? '<span class="tag tag-gold" style="font-size:.58rem">⭐ Paid</span>' : '<span class="tag tag-green" style="font-size:.58rem">Free</span>'}</div>
-              <div style="font-size:.9rem;font-weight:600;margin-bottom:.55rem;line-height:1.5">${q.question}</div>
+              <div style="font-size:.68rem;color:var(--blue);font-weight:700;margin-bottom:.3rem">#${i + 1} · ${esc(parts.join(' · ') || 'General')} ${q.isPaid ? '<span class="tag tag-gold" style="font-size:.58rem">⭐ Paid</span>' : '<span class="tag tag-green" style="font-size:.58rem">Free</span>'}</div>
+              <div style="font-size:.9rem;font-weight:600;margin-bottom:.55rem;line-height:1.5">${esc(q.question)}</div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:.3rem;margin-bottom:.5rem">
-                ${q.options.map((o, oi) => `<div style="font-size:.76rem;padding:.3rem .55rem;border-radius:6px;background:${oi === q.correct ? 'rgba(52,211,153,.12)' : 'var(--s2)'};border:1px solid ${oi === q.correct ? 'rgba(52,211,153,.3)' : 'var(--b1)'};">${'ABCD'[oi]}. ${o}${oi === q.correct ? ' ✓' : ''}</div>`).join('')}
+                ${(q.options || []).map((o, oi) => `<div style="font-size:.76rem;padding:.3rem .55rem;border-radius:6px;background:${oi === q.correct ? 'rgba(52,211,153,.12)' : 'var(--s2)'};border:1px solid ${oi === q.correct ? 'rgba(52,211,153,.3)' : 'var(--b1)'};">${'ABCD'[oi]}. ${esc(o)}${oi === q.correct ? ' ✓' : ''}</div>`).join('')}
               </div>
-              ${q.explanation ? `<div style="font-size:.72rem;color:var(--t2);font-style:italic">💡 ${q.explanation}</div>` : ''}
-              ${q.testId ? `<div style="font-size:.68rem;color:var(--purple);margin-top:.35rem">📋 Assigned to: ${(db.get('tests') || []).find(t => t.id === q.testId)?.name || 'Test'}</div>` : ''}
+              ${q.explanation ? `<div style="font-size:.72rem;color:var(--t2);font-style:italic">💡 ${esc(q.explanation)}</div>` : ''}
+              ${test ? `<div style="font-size:.68rem;color:var(--purple);margin-top:.35rem">📋 Test: ${esc(test.name)}</div>` : '<div style="font-size:.68rem;color:var(--t3);margin-top:.35rem">📋 Not assigned to a test</div>'}
             </div>
             <button class="btn btn-danger btn-xs" onclick="deleteMcq('${q.id}')">Delete</button>
           </div>
-        </div>`).join('') || '<div style="color:var(--t3);padding:2rem;text-align:center">No questions yet. Add some!</div>'}
+        </div>`;
+      }).join('') || '<div style="color:var(--t3);padding:2rem;text-align:center">No questions for this exam yet. Add one and choose its exam, subject, section or chapter.</div>'}
     </div>`;
 }
 
 function openAddMcqModal() {
-  populateTestDropdown();
+  populateExamDropdowns();
+  const examEl = document.getElementById('mqExam');
+  if (examEl && APP.mcqExam) examEl.value = APP.mcqExam;
+  mqExamChanged();
   document.getElementById('mqQ').value = '';
   document.getElementById('mqA').value = '';
   document.getElementById('mqB').value = '';
@@ -5264,11 +5597,25 @@ function openAddMcqModal() {
   document.getElementById('mqD').value = '';
   document.getElementById('mqExp').value = '';
   document.getElementById('mqAccess').value = 'free';
+  document.getElementById('mqCorrect').value = '0';
+  document.getElementById('mqTest').value = '';
   openOverlay('addMcqModal');
 }
 function openAddMcqForTest(testId) {
+  const test = (db.get('tests') || []).find(t => t.id === testId);
   openAddMcqModal();
   setTimeout(() => {
+    if (test) {
+      const examEl = document.getElementById('mqExam');
+      if (examEl && test.examId) { examEl.value = test.examId; mqExamChanged(); }
+      const subjEl = document.getElementById('mqSubject');
+      if (subjEl && test.subjectId) { subjEl.value = test.subjectId; mqSubjectChanged(); }
+      const secEl = document.getElementById('mqSection');
+      if (secEl && test.sectionId) { secEl.value = test.sectionId; mqSectionChanged(); }
+      const chEl = document.getElementById('mqChapter');
+      if (chEl && test.chapterId) chEl.value = test.chapterId;
+      populateTestDropdown(test.examId, test.subjectId);
+    }
     const sel = document.getElementById('mqTest');
     if (sel) sel.value = testId;
   }, 100);
@@ -5284,12 +5631,30 @@ function saveMcq() {
   const testId = document.getElementById('mqTest').value;
   const exp = document.getElementById('mqExp').value.trim();
   const isPaid = document.getElementById('mqAccess').value === 'paid';
+  const examId = document.getElementById('mqExam').value || '';
+  const subjectId = document.getElementById('mqSubject').value || '';
+  const sectionId = document.getElementById('mqSection').value || '';
+  const chapterId = document.getElementById('mqChapter').value || '';
   if (!q || !a || !b || !c || !d) { toast('Fill in question and all 4 options', 'error'); return; }
   const tests = db.get('tests') || [];
   const test = tests.find(t => t.id === testId);
-  const examId = test?.examId || '';
+  const subjects = (db.get('subjects') || DEFAULT_SUBJECTS)[examId] || [];
+  const subj = subjects.find(s => s.id === subjectId);
+  const section = getSections(examId, subjectId).find(s => s.id === sectionId);
+  const chapter = section ? (section.chapters || []).find(ch => ch.id === chapterId) : null;
   const mcqs = db.get('mcqs') || [];
-  const newQ = { id: uid(), examId, topic: test?.subject || '', question: q, options: [a, b, c, d], correct, explanation: exp, testId: testId || null, isPaid, createdAt: new Date().toISOString() };
+  const newQ = {
+    id: uid(),
+    examId: examId || (test && test.examId) || '',
+    subjectId: subjectId || (test && test.subjectId) || '',
+    subject: (subj && subj.name) || (test && test.subject) || '',
+    sectionId: sectionId || (test && test.sectionId) || '',
+    section: (section && section.name) || (test && test.section) || '',
+    chapterId: chapterId || (test && test.chapterId) || '',
+    chapter: (chapter && chapter.name) || (test && test.chapter) || '',
+    topic: (chapter && chapter.name) || (section && section.name) || (subj && subj.name) || (test && test.subject) || '',
+    question: q, options: [a, b, c, d], correct, explanation: exp, testId: testId || null, isPaid, createdAt: new Date().toISOString(),
+  };
   mcqs.push(newQ);
   db.set('mcqs', mcqs);
   if (test && testId) {
@@ -5329,13 +5694,21 @@ function renderASubjects(el) {
             <span class="sti-arrow">▶</span>
           </div>
           <div class="sti-children">
+            <div class="sti-child" style="justify-content:flex-start">
+              <button class="btn btn-g btn-xs" onclick="openSubjectAdder('${ex.id}')">+ Add subject to ${esc(ex.name)}</button>
+            </div>
             ${exSubj.map(s => `
-              <div class="sti-child">
-                <span>${s.icon || '📚'} <strong>${s.name}</strong></span>
-                <div style="display:flex;gap:.3rem;align-items:center">
-                  ${(s.sub || []).map(ss => `<span class="tag tag-purple" style="font-size:.6rem">${ss.name}</span>`).join('')}
-                  <button class="btn btn-danger btn-xs" onclick="deleteSubject('${ex.id}','${s.id}')">✕</button>
+              <div class="sti-child" style="flex-direction:column;align-items:stretch;gap:.45rem">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem">
+                  <span>${s.icon || '📚'} <strong>${esc(s.name)}</strong></span>
+                  <div style="display:flex;gap:.3rem;align-items:center">
+                    <button class="btn btn-g btn-xs" onclick="openSubjectAdder('${ex.id}','${esc(s.name).replace(/'/g, "\\'")}')">+ Sub-topic</button>
+                    <button class="btn btn-danger btn-xs" onclick="deleteSubject('${ex.id}','${s.id}')">Remove</button>
+                  </div>
                 </div>
+                ${(s.sub || []).length ? `<div style="display:flex;gap:.35rem;flex-wrap:wrap;padding-left:1.4rem">
+                  ${(s.sub || []).map(ss => `<span class="tag tag-purple" style="font-size:.64rem;display:inline-flex;align-items:center;gap:.35rem">${esc(ss.name)} <button onclick="deleteSubTopic('${ex.id}','${s.id}','${ss.id}')" title="Remove sub-topic" style="background:none;border:none;color:inherit;cursor:pointer;font-size:.72rem;line-height:1;padding:0">✕</button></span>`).join('')}
+                </div>` : '<div style="font-size:.68rem;color:var(--t3);padding-left:1.4rem">No sub-topics</div>'}
               </div>`).join('') || '<div style="color:var(--t3);font-size:.78rem;padding:.35rem">No subjects added</div>'}
           </div>
         </div>`;
@@ -5347,6 +5720,16 @@ function toggleTree(hd) {
   hd.classList.toggle('open');
   const ch = hd.nextElementSibling;
   if (ch) ch.classList.toggle('open');
+}
+
+function openSubjectAdder(examId, parentName) {
+  populateExamDropdowns();
+  const examEl = document.getElementById('subjExam');
+  if (examEl && examId) examEl.value = examId;
+  document.getElementById('subjParent').value = parentName || '';
+  document.getElementById('subjName').value = '';
+  openOverlay('addSubjModal');
+  setTimeout(() => { const n = document.getElementById('subjName'); if (n) n.focus(); }, 60);
 }
 
 function saveSubject() {
@@ -5362,7 +5745,7 @@ function saveSubject() {
       if (!parentSubj.sub) parentSubj.sub = [];
       parentSubj.sub.push({ id: uid(), name });
       toast('Sub-topic added!', 'success');
-    } else toast('Parent subject not found', 'error');
+    } else { toast('Parent subject not found', 'error'); return; }
   } else {
     allSubj[examId].push({ id: uid(), name, icon: '📚', color: 'rgba(91,158,249,.2)', sub: [] });
     toast('Subject added!', 'success');
@@ -5378,6 +5761,17 @@ function deleteSubject(examId, subjId) {
   if (allSubj[examId]) allSubj[examId] = allSubj[examId].filter(s => s.id !== subjId);
   db.set('subjects', allSubj);
   toast('Subject removed', 'info');
+  renderASubjects(document.getElementById('adminMain'));
+}
+
+function deleteSubTopic(examId, subjId, subId) {
+  if (!confirm('Remove this sub-topic?')) return;
+  const allSubj = db.get('subjects') || JSON.parse(JSON.stringify(DEFAULT_SUBJECTS));
+  const subj = (allSubj[examId] || []).find(s => s.id === subjId);
+  if (!subj) return;
+  subj.sub = (subj.sub || []).filter(s => s.id !== subId);
+  db.set('subjects', allSubj);
+  toast('Sub-topic removed', 'info');
   renderASubjects(document.getElementById('adminMain'));
 }
 
@@ -5400,9 +5794,12 @@ function renderABatches(el) {
             const subs = getBatchSubjects(b);
             return `<div class="list-item"><div class="li-icon" style="background:rgba(155,114,247,.15)">📦</div>
               <div class="li-info">
-                <div class="li-name">${b.name}</div>
-                <div class="li-meta">${b.desc || ''}${b.price ? ' · ₹' + b.price : ''}${b.caAccess ? ' · 📰 Current Affairs included' : ''}</div>
-                ${subs.length ? `<div class="bs-list">${subs.map(s => `<span class="bs-chip">${s.name}</span>`).join('')}</div>` : '<div style="font-size:.7rem;color:var(--t3)">No subjects added</div>'}
+                <div class="li-name">${esc(b.name)}</div>
+                <div class="li-meta">${esc(b.desc || '')}${b.price ? ' · ₹' + esc(String(b.price)) : ''}${b.caAccess ? ' · 📰 Current Affairs included' : ''}</div>
+                <div class="bs-list" style="margin-top:.45rem">
+                  ${subs.map(s => `<span class="bs-chip" style="display:inline-flex;align-items:center;gap:.35rem">${esc(s.name)} <button onclick="removeSubjectFromBatch('${ex.id}','${b.id}','${s.id}')" title="Remove subject" style="background:none;border:none;color:inherit;cursor:pointer;font-size:.72rem;line-height:1;padding:0">✕</button></span>`).join('')}
+                  <button class="btn btn-g btn-xs" style="padding:.15rem .5rem;font-size:.64rem" onclick="openBatchModal('${ex.id}','${b.id}')">+ Add subject</button>
+                </div>
               </div>
               <button class="btn btn-g btn-xs" onclick="openBatchModal('${ex.id}','${b.id}')">Edit</button>
               <button class="btn btn-danger btn-xs" onclick="deleteBatch('${ex.id}','${b.id}')">✕</button>
@@ -5507,6 +5904,18 @@ function deleteBatch(examId, batchId) {
   renderABatches(document.getElementById('adminMain'));
 }
 
+function removeSubjectFromBatch(examId, batchId, subjectId) {
+  if (!confirm('Remove this subject from this batch/course?')) return;
+  const allBatches = db.get('batches') || {};
+  const batch = (allBatches[examId] || []).find(b => b.id === batchId);
+  if (!batch) return;
+  batch.subjectIds = getBatchSubjects(batch).map(s => s.id).filter(id => id !== subjectId);
+  delete batch.subjects;
+  db.set('batches', allBatches);
+  toast('Subject removed from batch', 'info');
+  renderABatches(document.getElementById('adminMain'));
+}
+
 // ── ADMIN SETTINGS ──
 function renderASettings(el) {
   const logoUrl = db.get('logoUrl');
@@ -5542,10 +5951,20 @@ function renderASettings(el) {
 
     <div class="card" style="margin-top:1rem">
       <div class="card-t">⚠ Danger Zone</div>
-      <div style="display:flex;gap:.75rem;flex-wrap:wrap">
-        <button class="btn btn-danger" onclick="clearAllContent()">Clear All Videos & PDFs</button>
-        <button class="btn btn-danger" onclick="clearAllResults()">Clear All Test Results</button>
-        <button class="btn btn-danger" onclick="clearAllStudents()">Remove All Students</button>
+      <div id="dangerZoneLocked">
+        <div style="font-size:.8rem;color:var(--t2);margin-bottom:.75rem;line-height:1.6">This area is locked. Enter the admin password to unlock dangerous actions.</div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:flex-end">
+          <div class="f" style="margin:0;min-width:220px;flex:1"><label>Admin Password</label><input type="password" id="dangerPass" placeholder="Enter admin password"></div>
+          <button class="btn btn-danger" onclick="unlockDangerZone()">Unlock</button>
+        </div>
+      </div>
+      <div id="dangerZoneBody" style="display:none">
+        <div style="font-size:.76rem;color:#b91c1c;margin-bottom:.75rem;font-weight:700">Unlocked — these actions cannot be undone.</div>
+        <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+          <button class="btn btn-danger" onclick="clearAllContent()">Clear All Videos & PDFs</button>
+          <button class="btn btn-danger" onclick="clearAllResults()">Clear All Test Results</button>
+          <button class="btn btn-danger" onclick="clearAllStudents()">Remove All Students</button>
+        </div>
       </div>
     </div>`;
 }
@@ -5577,18 +5996,34 @@ function saveLogoLetters() {
   toast('Logo text updated!', 'success');
 }
 
+let _dangerUnlocked = false;
+function unlockDangerZone() {
+  const pass = (document.getElementById('dangerPass')?.value || '').trim();
+  const stored = db.get('adminPass') || 'NK 2026';
+  if (pass !== stored) { toast('Incorrect admin password', 'error'); return; }
+  _dangerUnlocked = true;
+  const lock = document.getElementById('dangerZoneLocked');
+  const body = document.getElementById('dangerZoneBody');
+  if (lock) lock.style.display = 'none';
+  if (body) body.style.display = 'block';
+  toast('Danger Zone unlocked', 'success');
+}
+
 function clearAllContent() {
+  if (!_dangerUnlocked) { toast('Unlock Danger Zone with admin password first', 'error'); return; }
   if (!confirm('Remove ALL videos and PDFs? This cannot be undone.')) return;
   db.set('videos', []); db.set('pdfs', []);
   toast('All content cleared', 'info');
   renderASettings(document.getElementById('adminMain'));
 }
 function clearAllResults() {
+  if (!_dangerUnlocked) { toast('Unlock Danger Zone with admin password first', 'error'); return; }
   if (!confirm('Clear all test results?')) return;
   db.set('results', []);
   toast('Results cleared', 'info');
 }
 function clearAllStudents() {
+  if (!_dangerUnlocked) { toast('Unlock Danger Zone with admin password first', 'error'); return; }
   if (!confirm('Remove all registered students?')) return;
   db.set('students', []);
   toast('Students list cleared', 'info');
@@ -5675,8 +6110,17 @@ function vidLockReason(v) {
 function isVidLocked(v) { return !!vidLockReason(v); }
 function pdfLockReason(p) {
   if (!p) return null;
+  const courseIds = pdfCourseIds(p);
+  // A PDF assigned to specific courses opens only for the students of those
+  // courses. A paid PDF also opens for subscribers, like all paid content.
+  if (courseIds.length) {
+    if (APP.role === 'admin') return null;
+    if (!APP.user) return 'course';
+    if (p.isPaid && isSubscribed()) return null;
+    if (courseIds.some(id => isEnrolled(id))) return null;
+    return p.isPaid ? 'paid' : 'course';
+  }
   if (p.isPaid && !hasPaidAccess(p)) return 'paid';
-  if (p.batchId && !isCourseUnlocked(p.batchId)) return 'course';
   return null;
 }
 function isPdfLocked(p) { return !!pdfLockReason(p); }
@@ -6007,8 +6451,8 @@ function renderAPayments(el) {
           <input type="file" id="qrUploadInput" accept="image/*" style="display:none" onchange="handleQRUpload(this)">
         </div>
         <div style="margin-top:1rem">
-          <div class="f"><label>Subscription Plans (visible to students)</label></div>
-          <div style="font-size:.74rem;color:var(--t2);line-height:1.7">Monthly: ₹199 · Yearly: ₹999<br><span style="color:var(--t3)">Course fees are set per course in Batches / Courses</span></div>
+          <div class="f"><label>Subscription Plans</label></div>
+          <div style="font-size:.74rem;color:var(--t2);line-height:1.7">Monthly and Yearly plans are available (no fixed price shown to students here).<br><span style="color:var(--t3)">Course fees are set per course in Batches / Courses.</span></div>
         </div>
       </div>
       <div class="card">
@@ -6169,7 +6613,7 @@ function renderAssignCourses() {
         const offer = offers[c.id];
         const priceVal = offer !== undefined ? offer : (c.price || '');
         const vc = (db.get('videos') || []).filter(v => v.batchId === c.id).length;
-        const pc = (db.get('pdfs') || []).filter(p => p.batchId === c.id).length;
+        const pc = (db.get('pdfs') || []).filter(p => pdfInCourse(p, c.id)).length;
         return `<div class="ac-row">
           <div>
             <div class="ac-name">📦 ${esc(c.name)}
@@ -6360,9 +6804,11 @@ function renderACurrentAffairs(el) {
           <tbody>
             ${items.length ? items.map((e, i) => {
               const meta = CA_PERIOD_META[e.period] || { label: e.period || '—', icon: '📰' };
+              const caIds = Array.isArray(e.courseIds) ? e.courseIds : [];
+              const caNames = caIds.map(id => { const c = courseById(id); return c ? c.name : ''; }).filter(Boolean);
               return `<tr>
                 <td>${i + 1}</td>
-                <td><strong>${esc(e.title)}</strong> ${e.isPaid ? '<span class="tag tag-gold">⭐ Paid' + ((e.courseIds || []).length ? ' · ' + e.courseIds.length + ' course' + (e.courseIds.length > 1 ? 's' : '') : '') + '</span>' : '<span class="tag tag-green">Free</span>'}${e.storageId ? ' <span class="tag tag-green">📄 PDF File</span>' : ''}${e.url ? ' <span class="tag tag-blue">🔗 Link</span>' : ''}</td>
+                <td><strong>${esc(e.title)}</strong> ${e.isPaid ? '<span class="tag tag-gold">⭐ Paid' + (caIds.length ? ' · ' + caIds.length + ' course' + (caIds.length > 1 ? 's' : '') : '') + '</span>' : '<span class="tag tag-green">Free</span>'}${e.storageId ? ' <span class="tag tag-green">📄 PDF File</span>' : ''}${e.url ? ' <span class="tag tag-blue">🔗 Link</span>' : ''}${caNames.length ? `<div style="font-size:.64rem;color:var(--t3);margin-top:.2rem">${esc(caNames.slice(0, 2).join(', '))}${caNames.length > 2 ? '…' : ''}</div>` : ''}</td>
                 <td><span class="tag tag-purple">${meta.icon} ${meta.label}</span></td>
                 <td>${caDateLabel(e)}</td>
                 <td>${[e.month, e.year].filter(Boolean).join(' ') || '—'}</td>
@@ -6391,9 +6837,18 @@ async function openCAPDF(id) {
   const e = (db.get('currentAffairs') || []).find(x => x.id === id);
   if (!e) return;
   if (caLockReason(e)) { caLockedToast(); return; }
-  const url = await getStoredPdfUrl(e.storageId);
-  if (!url) toast('This PDF file is not available on this device.', 'error');
-  showPdfInOverlay(e.title, url || '', caSafeName(e.pdfName || e.title), e.url || '');
+  let url = await getStoredPdfUrl(e.storageId);
+  if (!url) { toast('This PDF file is not available on this device.', 'error'); }
+  if (/^blob:null/i.test(url || '') || /^file:\/\//i.test(url || '')) url = '';
+  const safeLink = (e.url && !/^file:\/\//i.test(e.url) && !/^blob:null/i.test(e.url)) ? e.url : '';
+  if (url) {
+    try { toast('Opening PDF…', 'info', 1200); } catch (err) {}
+    const display = await pdfDisplayUrl(url);
+    showPdfInOverlay(e.title, display || '', caSafeName(e.pdfName || e.title), safeLink || url);
+    return;
+  }
+  if (safeLink) { window.open(safeLink, '_blank', 'noopener'); return; }
+  showPdfInOverlay(e.title, '', caSafeName(e.pdfName || e.title), '');
 }
 async function downloadCAPDF(id) {
   const e = (db.get('currentAffairs') || []).find(x => x.id === id);
@@ -6432,6 +6887,8 @@ function openCAModal(id) {
   document.getElementById('caCourses').innerHTML = Object.entries(db.get('batches') || {}).flatMap(([ex, list]) => (list || []).map(b =>
     `<label style="display:flex;align-items:center;gap:.5rem;font-size:.8rem;cursor:pointer"><input type="checkbox" class="caCourseCk" value="${esc(b.id)}" style="width:auto" ${chosen.has(b.id) ? 'checked' : ''}> 📦 ${esc(b.name)} <span style="color:var(--t3)">· ${esc(ex)}</span>${b.caAccess ? ' <span class="tag tag-green" style="font-size:.58rem">CA on</span>' : ''}</label>`)).join('') || '<span style="font-size:.76rem;color:var(--t3)">No courses created yet.</span>';
   caAccessChanged();
+  const allCa = document.getElementById('caAllCourses');
+  if (allCa) allCa.checked = false;
   const fileInput = document.getElementById('caFile');
   if (fileInput) fileInput.value = '';
   document.getElementById('caFileInfo').innerHTML = e && e.storageId
@@ -6443,6 +6900,9 @@ function openCAModal(id) {
 function caAccessChanged() {
   const w = document.getElementById('caCourseWrap');
   if (w) w.style.display = document.getElementById('caAccess').value === 'paid' ? '' : 'none';
+}
+function toggleAllCaCourses(checked) {
+  document.querySelectorAll('.caCourseCk').forEach(c => { c.checked = !!checked; });
 }
 
 async function saveCurrentAffair() {
@@ -6591,6 +7051,9 @@ async function bootApp() {
   updateLandStats();
   CLOUD.start();
   updateCloudBadge();
+  // Reopen the screen the person was on before refresh/Back (and keep the
+  // student signed in). Admin stays unlocked only while this tab stays open.
+  nkRestoreView();
 
   if (!cloud.ok) {
     setTimeout(() => {
