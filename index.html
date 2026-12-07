@@ -758,6 +758,11 @@ body{background:var(--bg);color:var(--t1)}
 .nkp:fullscreen{aspect-ratio:auto;height:100%}
 .nkp-stage{position:absolute;inset:0}
 .nkp-stage iframe,.nkp-stage video{width:100%;height:100%;border:0;display:block;background:#000}
+
+.nkp-poster{position:absolute;inset:0;z-index:2;background:#0f2942 center/cover no-repeat;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;cursor:pointer}
+.nkp-poster::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,.45))}
+.nkp-poster-play{position:relative;z-index:1;width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.92);color:#0f2942;display:flex;align-items:center;justify-content:center;font-size:2rem;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.nkp-poster-label{position:relative;z-index:1;color:#fff;font-size:.82rem;font-weight:700;letter-spacing:.02em}
 .nkp-shield{position:absolute;inset:0;z-index:2;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .nkp-brand{position:absolute;top:.65rem;left:.75rem;z-index:3;background:rgba(15,41,66,.55);color:#fff;font-size:.68rem;font-weight:800;padding:.28rem .55rem;border-radius:999px;letter-spacing:.02em;pointer-events:none}
 .nkp-ytcover{position:absolute;right:0;bottom:0;width:160px;height:72px;z-index:3;pointer-events:auto;background:transparent}
@@ -1323,13 +1328,23 @@ body{background:var(--bg);color:var(--t1)}
   <div class="sec" id="examSec">
     <div class="sec-hd"><div class="sec-title">Choose Your Exam</div><div class="sec-sub">Select to enter your dashboard</div></div>
     <div class="exam-grid" id="examGrid"></div>
+    <div class="card" id="partnerAppCard" style="margin-top:1.25rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:1rem">
+        <div style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#b11226,#7a0b18);display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.3rem;flex-shrink:0">💎</div>
+        <div>
+          <div style="font-weight:800;font-size:1rem;color:var(--ink)">Red Diamond Publication</div>
+          <div style="font-size:.8rem;color:var(--t2);margin-top:.2rem">Open the publication app for books and study materials.</div>
+        </div>
+      </div>
+      <button class="btn btn-p" onclick="openPartnerApp()">Open App →</button>
+    </div>
   </div>
 
   <div class="sec" id="featSec">
     <div class="sec-hd"><div class="sec-title">Platform Features</div></div>
   </div>
   <div class="feat-grid">
-    <div class="feat-c"><div class="fi">ðŸŽ¥</div><div class="ft">HD Video Lectures</div><div class="fd">Structured playlist format like YouTube. Watch anytime, any device.</div></div>
+    <div class="feat-c"><div class="fi">ðŸŽ¥</div><div class="ft">HD Video Lectures</div><div class="fd">Structured video lessons. Watch anytime, on any device.</div></div>
     <div class="feat-c"><div class="fi">ðŸ“š</div><div class="ft">Batch-wise Courses</div><div class="fd">Foundation, Advanced, Crash Course â€” choose your batch.</div></div>
     <div class="feat-c"><div class="fi">ðŸ“„</div><div class="ft">Subject PDFs & Notes</div><div class="fd">Downloadable notes, PYQs, formula sheets, summaries.</div></div>
     <div class="feat-c"><div class="fi">âœ…</div><div class="ft">MCQ Test Series</div><div class="fd">Click answer â†’ see correct â†’ review with explanation. Real exam format.</div></div>
@@ -1570,16 +1585,16 @@ body{background:var(--bg);color:var(--t1)}
     <div class="sub-modal-wrap">
       <div class="sub-badge">ðŸ”’</div>
       <div class="modal-title">Course Access Required</div>
-      <div class="modal-sub">Access is given <strong>course-wise</strong>. Jis course ka access aap loge, us course ke andar mentioned sabhi subjects ke videos, PDFs, test series aur MCQs aap use kar paoge. Har course ki fee course ke according alag hoti hai.</div>
+      <div class="modal-sub">Access is provided <strong>course-wise</strong>. When you get access to a course, you can use all videos, PDFs, test series and MCQs included in that course. Each course has its own fee.</div>
       <div style="background:var(--s2);border-radius:12px;padding:1rem;margin-bottom:1rem">
         <div style="font-size:.78rem;font-weight:700;margin-bottom:.5rem">Pay via UPI / QR Code</div>
         <div id="payQrDisplay" style="display:flex;justify-content:center">
           <div class="qr-placeholder"><span style="font-size:2rem">ðŸ“±</span><span style="font-size:.72rem;color:var(--t2);text-align:center">QR code will appear here<br>once admin uploads it</span></div>
         </div>
-        <div style="font-size:.7rem;color:var(--t2);margin-top:.75rem;text-align:center">Course choose karke uska fee dekhein, payment karein, phir "I've Paid / Request Access" submit karein.</div>
+        <div style="font-size:.7rem;color:var(--t2);margin-top:.75rem;text-align:center">Choose a course to see its fee, make payment, then submit your access request.</div>
       </div>
       <button class="btn btn-p" style="width:100%" onclick="closeOverlay('subModal');sNav('s-courses')">ðŸ“š Open My Courses</button>
-      <div style="font-size:.68rem;color:var(--t3);margin-top:.75rem">Access admin verification ke baad activate hota hai.</div>
+      <div style="font-size:.68rem;color:var(--t3);margin-top:.75rem">Access is activated after admin verification.</div>
     </div>
   </div>
 </div>
@@ -3463,7 +3478,7 @@ function renderYourCourse(el, exam) {
     </div>
     <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem">
       <button class="btn btn-p btn-sm" onclick="openMyCourses()">Open full Your Course page</button>
-      <button class="btn btn-g btn-sm" onclick="openSubModal()">See Course Access</button>
+      <button class="btn btn-g btn-sm" onclick="openSubModal()">Course Access</button>
     </div>
     ${renderSubscriptionSummary()}
     ${renderCourseCards(batches)}`;
@@ -3519,7 +3534,7 @@ function renderSubscriptionSummary() {
          </div>`
       : pending
         ? `<div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap"><span class="tag tag-gold">â³ Payment under review</span><span style="font-size:.78rem;color:var(--t2)">Admin will activate your subscription after verification.</span></div>`
-        : `<div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap"><span class="tag tag-blue">No active course access yet</span><button class="btn btn-p btn-sm" onclick="sNav('s-courses')">View Courses</button></div>`}
+        : `<div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap"><span class="tag tag-blue">No active course access</span><button class="btn btn-p btn-sm" onclick="sNav('s-courses')">View Courses</button></div>`}
   </div>`;
 }
 
@@ -3850,55 +3865,74 @@ const NKP = {
     }
     const yt = src.yt;
     const HOSTS = ['https://www.youtube.com', 'https://www.youtube-nocookie.com'];
-    this.loadApi().then(() => {
-      if (dead || !document.body.contains(root)) return;
-      let P = null, attempt = 0;
-      const embedSrc = host => {
-        const q = new URLSearchParams({ enablejsapi: '1', controls: '0', disablekb: '1', fs: '0', rel: '0', modestbranding: '1', iv_load_policy: '3', playsinline: '1', origin: location.origin, widget_referrer: location.href });
-        if (yt.start) q.set('start', String(yt.start));
-        if (yt.id) return `${host}/embed/${yt.id}?${q}`;
-        q.set('listType', 'playlist'); q.set('list', yt.list);
-        return `${host}/embed/videoseries?${q}`;
-      };
-      const start = () => {
-        // The iframe is built here (not by the API) so it always carries a referrer policy;
-        // without a referrer YouTube answers "error 153".
-        const old = root.querySelector('.nkp-stage');
-        const f = document.createElement('iframe');
-        f.id = id + '-f' + attempt;
-        f.src = embedSrc(HOSTS[attempt % 2]);
-        f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-        f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
-        f.setAttribute('title', 'Lecture video');
-        f.setAttribute('frameborder', '0');
-        old.innerHTML = ''; old.appendChild(f);
-        P = new YT.Player(f, { events: {
-          onReady: () => {
-            try { refreshQualityMenu(P.getAvailableQualityLevels ? P.getAvailableQualityLevels() : []); } catch (e) { refreshQualityMenu([]); }
-            ready({
-              play: () => P.playVideo(), pause: () => P.pauseVideo(),
-              playing: () => { const st = P.getPlayerState(); return st === 1 || st === 3; },
-              seek: t => P.seekTo(t, true), cur: () => P.getCurrentTime(), dur: () => P.getDuration(),
-              rate: r => P.setPlaybackRate(r), vol: n => P.setVolume(n), mute: m => (m ? P.mute() : P.unMute()), isMuted: () => P.isMuted(),
-              quality: q => { try { if (q === 'auto') P.setPlaybackQuality('default'); else P.setPlaybackQuality(q); } catch (e) {} },
-              getQuality: () => { try { return P.getPlaybackQuality ? P.getPlaybackQuality() : 'auto'; } catch (e) { return 'auto'; } },
-              destroy: () => { try { P.destroy(); } catch (e) {} },
-            });
-          },
-          onPlaybackQualityChange: e => { try { const q = (e && e.data) || (P.getPlaybackQuality && P.getPlaybackQuality()) || 'auto'; qLabel = q; if (qBtn) qBtn.textContent = qualityLabels[q] || q; if (qMenu) qMenu.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.q === q)); } catch (err) {} },
-          onStateChange: e => { root.classList.toggle('loading', e.data === 3); if (e.data === 1) { try { refreshQualityMenu(P.getAvailableQualityLevels ? P.getAvailableQualityLevels() : []); } catch (err) {} } },
-          onError: e => {
-            const c = e && e.data;
-            if (c === 153 && attempt < 1) { attempt++; a = null; try { P.destroy(); } catch (x) {} start(); return; } // retry once through the other YouTube host
-            if (c === 101 || c === 150) fail('This video does not allow playing inside other apps.<br><span style="opacity:.75">Admin: on YouTube set the video to <b>Unlisted</b> and turn <b>Allow embedding</b> on.</span>');
-            else if (c === 153) fail('YouTube could not verify this app for the video (error 153).<br><span style="opacity:.75">Open the app from its normal web address (not inside another app or a saved file) and try again.</span>');
-            else if (c === 100) fail('This video was not found, or it is set to Private on YouTube.<br><span style="opacity:.75">Admin: set it to <b>Unlisted</b> (Private videos cannot play in any app).</span>');
-            else fail('This video could not be played right now. Please try again.');
-          },
-        } });
-      };
-      start();
-    }).catch(() => fail('The video player could not load. Check your internet connection and try again.'));
+    // Clean poster first so YouTube branding is not visible before playback starts.
+    const stage = root.querySelector('.nkp-stage');
+    const poster = document.createElement('div');
+    poster.className = 'nkp-poster';
+    poster.innerHTML = '<div class="nkp-poster-play">▶</div><div class="nkp-poster-label">Play lesson</div>';
+    if (yt.id) poster.style.backgroundImage = 'url(https://i.ytimg.com/vi/' + encodeURIComponent(yt.id) + '/hqdefault.jpg)';
+    stage.innerHTML = ''; stage.appendChild(poster);
+    root.classList.remove('loading');
+    let started = false;
+    const startPlayback = () => {
+      if (started) return; started = true;
+      root.classList.add('loading');
+      this.loadApi().then(() => {
+        if (dead || !document.body.contains(root)) return;
+        let P = null, attempt = 0;
+        const embedSrc = host => {
+          const q = new URLSearchParams({ autoplay:'1', enablejsapi: '1', controls: '0', disablekb: '1', fs: '0', rel: '0', modestbranding: '1', iv_load_policy: '3', playsinline: '1', origin: location.origin, widget_referrer: location.href });
+          if (yt.start) q.set('start', String(yt.start));
+          if (yt.id) return `${host}/embed/${yt.id}?${q}`;
+          q.set('listType', 'playlist'); q.set('list', yt.list);
+          return `${host}/embed/videoseries?${q}`;
+        };
+        const boot = () => {
+          const f = document.createElement('iframe');
+          f.id = id + '-f' + attempt;
+          f.src = embedSrc(HOSTS[attempt % 2]);
+          f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+          f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+          f.setAttribute('title', 'Lecture video');
+          f.setAttribute('frameborder', '0');
+          stage.innerHTML = ''; stage.appendChild(f);
+          P = new YT.Player(f, { events: {
+            onReady: () => {
+              try { refreshQualityMenu(P.getAvailableQualityLevels ? P.getAvailableQualityLevels() : []); } catch (e) { refreshQualityMenu([]); }
+              ready({
+                play: () => P.playVideo(), pause: () => P.pauseVideo(),
+                playing: () => { const st = P.getPlayerState(); return st === 1 || st === 3; },
+                seek: t => P.seekTo(t, true), cur: () => P.getCurrentTime(), dur: () => P.getDuration(),
+                rate: r => P.setPlaybackRate(r), vol: n => P.setVolume(n), mute: m => (m ? P.mute() : P.unMute()), isMuted: () => P.isMuted(),
+                quality: q => { try { if (q === 'auto') P.setPlaybackQuality('default'); else P.setPlaybackQuality(q); } catch (e) {} },
+                getQuality: () => { try { return P.getPlaybackQuality ? P.getPlaybackQuality() : 'auto'; } catch (e) { return 'auto'; } },
+                destroy: () => { try { P.destroy(); } catch (e) {} },
+              });
+              try { P.playVideo(); } catch (e) {}
+            },
+            onPlaybackQualityChange: e => { try { const q = (e && e.data) || (P.getPlaybackQuality && P.getPlaybackQuality()) || 'auto'; qLabel = q; if (qBtn) qBtn.textContent = qualityLabels[q] || q; if (qMenu) qMenu.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.q === q)); } catch (err) {} },
+            onStateChange: e => { root.classList.toggle('loading', e.data === 3); if (e.data === 1) { try { refreshQualityMenu(P.getAvailableQualityLevels ? P.getAvailableQualityLevels() : []); } catch (err) {} } },
+            onError: e => {
+              const c = e && e.data;
+              if (c === 153 && attempt < 1) { attempt++; a = null; try { P.destroy(); } catch (x) {} boot(); return; }
+              fail('This video is not available.');
+            },
+          }});
+        };
+        boot();
+      }).catch(() => fail('This video is not available.'));
+    };
+    const firstPlay = (ev) => { if (ev) { ev.preventDefault(); ev.stopPropagation(); } startPlayback(); };
+    poster.addEventListener('click', firstPlay);
+    poster.addEventListener('touchend', firstPlay, {passive:false});
+    ready({
+      play: () => startPlayback(), pause: () => {}, playing: () => false,
+      seek: () => {}, cur: () => 0, dur: () => 0,
+      rate: () => {}, vol: () => {}, mute: () => {}, isMuted: () => false,
+      quality: () => {}, getQuality: () => 'auto',
+      destroy: () => {},
+    });
+    return;
   },
 };
 function buildVideoPlayer(v) {
@@ -3936,7 +3970,7 @@ function selectPlaylistVid(vidId, filterSubjId) {
   const v = vids.find(v => v.id === vidId);
   const reason = v ? vidLockReason(v) : null;
   if (reason) {
-    if (reason === 'paid') { toast('This is a paid lecture. Get the related course to unlock it.', 'info'); sNav('s-courses'); }
+    if (reason === 'paid') { toast('This lecture is part of a paid course. Please get the course to unlock it.', 'info'); sNav('s-courses'); }
     else openCoursePayModal(v.batchId);
     return;
   }
@@ -3961,7 +3995,7 @@ function playVideo(vidId) {
   if (!v) return;
   const reason = vidLockReason(v);
   if (reason) {
-    if (reason === 'paid') { toast('This is a paid lecture. Get the related course to unlock it.', 'info'); sNav('s-courses'); }
+    if (reason === 'paid') { toast('This lecture is part of a paid course. Please get the course to unlock it.', 'info'); sNav('s-courses'); }
     else openCoursePayModal(v.batchId);
     return;
   }
@@ -4178,12 +4212,12 @@ async function downloadPDF(id) {
   if (isMobile && /^https?:/i.test(url)) {
     window.open(url, '_blank', 'noopener');
     logDownload(rec);
-    toast('PDF opened. Phone ke browser menu se Download/Save choose karein.', 'success');
+    toast('PDF opened. Use your browser menu to save or download it.', 'success');
     return;
   }
   try { toast('Download startingâ€¦', 'info', 1200); } catch (e) {}
   const ok = await downloadFileFromUrl(url, p.title || 'document', rec);
-  if (ok) toast('Download ready. Agar phone me "Save/Download" option aaye to use allow karein.', 'success');
+  if (ok) toast('Download ready. If your phone shows a Save/Download option, please allow it.', 'success');
   else window.open(safeLink || url, '_blank', 'noopener');
 }
 
@@ -6008,6 +6042,65 @@ function saveLogoLetters() {
   toast('Logo text updated!', 'success');
 }
 
+function getPartnerAppUrl() {
+  const v = (db.get('partnerAppUrl') || '').trim();
+  return v || '/red-diamond-publication.html';
+}
+function applyPartnerAppSettings() {
+  const inp = document.getElementById('partnerAppUrlInput');
+  if (inp) inp.value = getPartnerAppUrl();
+}
+function savePartnerAppUrl() {
+  const inp = document.getElementById('partnerAppUrlInput');
+  const v = (inp ? inp.value : '').trim() || '/red-diamond-publication.html';
+  db.set('partnerAppUrl', v);
+  toast('App link saved.', 'success');
+  applyPartnerAppSettings();
+}
+async function sha256Hex(text){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text)));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function syncPartnerLoginFromNK() {
+  try {
+    if (!APP.user || APP.role !== 'student' || !APP.user.email) return;
+    const email = String(APP.user.email).trim().toLowerCase();
+    const pass = String(APP.user.pass || '');
+    const phone = String(APP.user.phone || '');
+    let users = [];
+    try { users = JSON.parse(localStorage.getItem('rdpu') || '[]'); } catch (e) { users = []; }
+    if (!Array.isArray(users)) users = [];
+    let u = users.find(x => x && String(x.e||'').toLowerCase() === email);
+    const h = pass ? await sha256Hex(email + pass) : (u && u.h) || '';
+    if (!u) { u = { e: email, h, ph: phone, pw: pass, paid: [], t: Date.now(), l: Date.now() }; users.push(u); }
+    else { u.h = h || u.h; if (phone) u.ph = phone; if (pass) u.pw = pass; u.l = Date.now(); }
+    localStorage.setItem('rdpu', JSON.stringify(users));
+    localStorage.setItem('rdpc', email);
+  } catch (e) { console.warn('Partner login sync failed', e); }
+}
+async function syncNKLoginFromPartner() {
+  try {
+    if (APP.user) return;
+    const email = String(localStorage.getItem('rdpc') || '').trim().toLowerCase();
+    if (!email) return;
+    let users = [];
+    try { users = JSON.parse(localStorage.getItem('rdpu') || '[]'); } catch (e) { users = []; }
+    const u = Array.isArray(users) ? users.find(x => x && String(x.e||'').toLowerCase() === email) : null;
+    if (!u) return;
+    const students = db.get('students') || [];
+    const s = students.find(x => x && String(x.email||'').toLowerCase() === email);
+    if (s) {
+      APP.user = s; APP.role = 'student';
+      nkSaveSession(s.id);
+    }
+  } catch (e) { console.warn('NK login sync from partner failed', e); }
+}
+async function openPartnerApp() {
+  const url = getPartnerAppUrl();
+  await syncPartnerLoginFromNK();
+  window.location.href = url;
+}
+
 let _dangerUnlocked = false;
 function unlockDangerZone() {
   const pass = (document.getElementById('dangerPass')?.value || '').trim();
@@ -6154,7 +6247,7 @@ function hasCAAccessFor(e) {
 }
 function caLockReason(e) { return e && e.isPaid && !hasCAAccessFor(e) ? 'paid' : null; }
 function caLockedToast() {
-  toast('This Current Affairs entry is paid. Get a course that includes Current Affairs to unlock it.', 'info');
+  toast('This Current Affairs entry is paid. Please get a course that includes Current Affairs to unlock it.', 'info');
   if (APP.role === 'student') sNav('s-courses');
 }
 function testIsPaid(t) {
@@ -6464,7 +6557,15 @@ function renderAPayments(el) {
         </div>
         <div style="margin-top:1rem">
           <div class="f"><label>Course Access</label></div>
-          <div style="font-size:.74rem;color:var(--t2);line-height:1.7">Access is course-wise. Student jis course ka access leta hai, us course ke sabhi subjects ke videos, PDFs, tests aur MCQs use kar sakta hai.<br><span style="color:var(--t3)">Course fee Batches / Courses me set karein.</span></div>
+          <div style="font-size:.74rem;color:var(--t2);line-height:1.7">Access is course-wise. When a student gets access to a course, they can use all videos, PDFs, tests and MCQs included in that course.<br><span style="color:var(--t3)">Set the course fee in Batches / Courses.</span></div>
+        </div>
+
+        <div style="margin-top:1rem;border-top:1px solid var(--b1);padding-top:1rem">
+          <div class="f"><label>Red Diamond Publication App Link</label>
+            <input type="url" id="partnerAppUrlInput" placeholder="https://... or /red-diamond-publication.html">
+          </div>
+          <div style="font-size:.72rem;color:var(--t3);margin:-.2rem 0 .7rem">This app opens when a student clicks the Red Diamond Publication card on the home page. You can replace this link later from admin panel.</div>
+          <button class="btn btn-p btn-sm" onclick="savePartnerAppUrl()">Save App Link</button>
         </div>
       </div>
       <div class="card">
@@ -6915,12 +7016,12 @@ async function downloadCAPDF(id) {
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   if (isMobile && /^https?:/i.test(url)) {
     window.open(url, '_blank', 'noopener');
-    toast('PDF opened. Phone ke browser menu se Download/Save choose karein.', 'success');
+    toast('PDF opened. Use your browser menu to save or download it.', 'success');
     return;
   }
   try { toast('Download startingâ€¦', 'info', 1200); } catch (err) {}
   const ok = await downloadFileFromUrl(url, e.pdfName || e.title || 'current-affairs');
-  if (ok) toast('Download ready. Agar phone me "Save/Download" option aaye to use allow karein.', 'success');
+  if (ok) toast('Download ready. If your phone shows a Save/Download option, please allow it.', 'success');
   else window.open(safeLink || url, '_blank', 'noopener');
 }
 
