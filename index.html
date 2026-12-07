@@ -3870,7 +3870,6 @@ const NKP = {
     const poster = document.createElement('div');
     poster.className = 'nkp-poster';
     poster.innerHTML = '<div class="nkp-poster-play">▶</div><div class="nkp-poster-label">Play lesson</div>';
-    if (yt.id) poster.style.backgroundImage = 'url(https://i.ytimg.com/vi/' + encodeURIComponent(yt.id) + '/hqdefault.jpg)';
     stage.innerHTML = ''; stage.appendChild(poster);
     root.classList.remove('loading');
     let started = false;
@@ -6098,6 +6097,12 @@ async function syncNKLoginFromPartner() {
 async function openPartnerApp() {
   const url = getPartnerAppUrl();
   await syncPartnerLoginFromNK();
+  try {
+    if (APP.user && APP.role === 'student') {
+      const payload = { email: String(APP.user.email||'').toLowerCase(), name: APP.user.name || APP.user.firstName || '', phone: APP.user.phone || '', exam: APP.user.exam || '', ts: Date.now() };
+      localStorage.setItem('nk_partner_sso', JSON.stringify(payload));
+    }
+  } catch (e) {}
   window.location.href = url;
 }
 
