@@ -1342,7 +1342,7 @@ body{background:var(--bg);color:var(--t1)}
         </div>
         <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
           <span style="font-size:.76rem;color:rgba(255,255,255,.88);font-weight:600">Books & study materials</span>
-          <span class="btn btn-sm" style="background:#fff;color:#a30f22;border:none;font-weight:800;pointer-events:none">Open App -></span>
+          <span class="btn btn-sm" style="background:#fff;color:#a30f22;border:none;font-weight:800;pointer-events:none">Open App</span>
         </div>
       </div>
     </div>
@@ -1483,7 +1483,7 @@ body{background:var(--bg);color:var(--t1)}
     </div>
     <div class="nav-sp"></div>
     <div class="admin-badge"> ADMIN</div>
-    <div class="cloud-badge" id="cloudBadge" title="Whether your changes are being saved to the cloud for every device">-╦£-ü Checking...</div>
+    <div class="cloud-badge" id="cloudBadge" title="Whether your changes are being saved to the cloud for every device"> Checking...</div>
     <div class="nav-sp"></div>
     <button class="btn btn-g btn-sm" onclick="goLand();logout()">Exit Admin</button>
   </nav>
@@ -1498,7 +1498,7 @@ body{background:var(--bg);color:var(--t1)}
         <button class="sb-item" id="abi-a-videos" onclick="aNav('a-videos')"><span class="si"></span>Videos</button>
         <button class="sb-item" id="abi-a-pdfs" onclick="aNav('a-pdfs')"><span class="si"></span>PDFs / Notes</button>
         <button class="sb-item" id="abi-a-tests" onclick="aNav('a-tests')"><span class="si">Test</span>Test Series</button>
-        <button class="sb-item" id="abi-a-mcq" onclick="aNav('a-mcq')"><span class="si">MCQ</span>MCQ Bank</button>
+        <button class="sb-item" id="abi-a-mcq" onclick="aNav('a-mcq')"><span class="si">📝</span>MCQ Bank</button>
         <button class="sb-item" id="abi-a-subjects" onclick="aNav('a-subjects')"><span class="si"></span>Subjects</button>
         <button class="sb-item" id="abi-a-batches" onclick="aNav('a-batches')"><span class="si"></span>Batches / Courses</button>
         <button class="sb-item" id="abi-a-currentaffairs" onclick="aNav('a-currentaffairs')"><span class="si"></span>Current Affairs</button>
@@ -1666,14 +1666,14 @@ body{background:var(--bg);color:var(--t1)}
       <option value="free">Free - every student can open it</option>
       <option value="paid">Paid - only students with a course that includes Current Affairs (or an active subscription)</option>
     </select>
-      <div style="font-size:.68rem;color:var(--t3);margin-top:.3rem">For paid entries, turn on -┼ôIncludes Current Affairs access- in the course (Batches -> Edit) that students buy, or give a student that course.</div>
+      <div style="font-size:.68rem;color:var(--t3);margin-top:.3rem">For paid entries, turn on Includes Current Affairs access in the course (Batches -> Edit) that students buy, or give a student that course.</div>
     </div>
     <div class="f" id="caCourseWrap" style="display:none"><label>Which courses can open this paid entry? <span style="color:var(--t3);font-weight:400">(tick as many as you need)</span></label>
       <div id="caCourses" style="display:flex;flex-direction:column;gap:.35rem;max-height:160px;overflow:auto;padding:.5rem .65rem;border:1px solid var(--b1);border-radius:10px"></div>
       <label style="display:flex;align-items:center;gap:.45rem;font-size:.72rem;color:var(--t2);margin-top:.4rem;cursor:pointer">
         <input type="checkbox" id="caAllCourses" style="width:auto" onchange="toggleAllCaCourses(this.checked)"> Select / clear all courses
       </label>
-      <div style="font-size:.68rem;color:var(--t3);margin-top:.3rem">One entry can be shared with as many courses as you tick. If you tick none, any course that has -┼ôIncludes Current Affairs access- turned on can open it.</div>
+      <div style="font-size:.68rem;color:var(--t3);margin-top:.3rem">One entry can be shared with as many courses as you tick. If you tick none, any course that has Includes Current Affairs access turned on can open it.</div>
     </div>
     <div class="f"><label>PDF / Resource Link (optional)</label><input type="url" id="caUrl" placeholder="https://..."></div>
     <div class="f"><label>PDF File (optional - students can view and download it)</label>
@@ -1697,11 +1697,11 @@ body{background:var(--bg);color:var(--t1)}
   <div class="ib-logo" id="installLogoWrap"><img id="installLogoImg" src="" alt="NK"></div>
   <div class="ib-text">
     <div class="ib-title">Install NK Global</div>
-    <div class="ib-sub">Add to home screen - works offline!</div>
+    <div class="ib-sub">Add to home screen - works offline</div>
   </div>
   <div class="ib-btns">
     <button class="btn btn-p btn-sm" id="installBtn" onclick="doInstall()">Install</button>
-    <button class="btn btn-g btn-sm" onclick="document.getElementById('installBanner').style.display='none'">X</button>
+    <button class="btn btn-g btn-sm" onclick="document.getElementById('installBanner').style.display='none'" aria-label="Close">✕ Close</button>
   </div>
 </div>
 
@@ -1854,18 +1854,18 @@ const CLOUD = {
     if (!el) return;
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     if (this.statusKind === 'saving') {
-      el.textContent = '-╦£-ü Saving...';
+      el.textContent = ' Saving...';
       el.style.color = '#f59e0b';
       el.style.borderColor = 'rgba(245,158,11,.4)';
       el.title = 'Sending your changes to the cloud';
     } else if (this.statusKind === 'offline') {
-      el.textContent = '-┼í-á Offline';
+      el.textContent = ' Offline';
       el.style.color = '#ef4444';
       el.style.borderColor = 'rgba(239,68,68,.4)';
       el.title = 'Cloud unreachable' + (this.statusDetail ? ' (' + this.statusDetail + ')' : '') +
         ' - changes are saved on this device and will sync automatically.';
     } else {
-      el.textContent = '-╦£-ü Synced ' + time;
+      el.textContent = ' Synced ' + time;
       el.style.color = '#22c55e';
       el.style.borderColor = 'rgba(34,197,94,.4)';
       el.title = 'Every device shows the latest data. Click to sync now.';
@@ -2516,8 +2516,8 @@ const fmt = n => n >= 1000 ? (n / 1000).toFixed(1) + 'K+' : n + '+';
 function toast(msg, type = 'info') {
   const el = document.createElement('div');
   el.className = `toast toast-${type}`;
-  const icons = { success: '-┼ô', error: '-┼Æ', info: '-₧-╣-»-╕-Å' };
-  el.textContent = (icons[type] || '-₧-╣-»-╕-Å') + ' ' + msg; // plain text: messages can contain student-typed names
+  const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+  el.textContent = (icons[type] || 'ℹ️') + ' ' + msg; // plain text: messages can contain student-typed names
   document.getElementById('toastWrap').appendChild(el);
   setTimeout(() => el.remove(), 3500);
 }
@@ -2720,7 +2720,7 @@ const DEFAULT_EXAMS = [
   { id: 'UGCNET', name: 'UGC NET', icon: '', color: 'linear-gradient(135deg,#8b5cf6,#db2777)', desc: 'Assistant Professor & JRF eligibility - Paper 1 and Paper 2.', tags: ['Paper 1', 'Paper 2', 'JRF'], students: 0 },
   { id: 'SOLIGNOU', name: 'SOL / IGNOU', icon: '', color: 'linear-gradient(135deg,#14b8a6,#0369a1)', desc: 'Delhi University SOL and IGNOU degree programmes - study material & exam prep.', tags: ['SOL', 'IGNOU', 'Assignments'], students: 0 },
   { id: 'CBSE', name: 'CBSE', icon: '', color: 'linear-gradient(135deg,#ef4444,#f97316)', desc: 'CBSE Class 9-12 board exam preparation.', tags: ['Class 9-10', 'Class 11-12'], students: 0 },
-  { id: 'JEE', name: 'JEE Main & Advanced', icon: '-┼í-║-»-╕-Å', color: 'linear-gradient(135deg,#0891b2,#2563eb)', desc: 'IITs, NITs and top engineering colleges.', tags: ['Main', 'Advanced'], students: 24100 },
+  { id: 'JEE', name: 'JEE Main & Advanced', icon: '⚙️', color: 'linear-gradient(135deg,#0891b2,#2563eb)', desc: 'IITs, NITs and top engineering colleges.', tags: ['Main', 'Advanced'], students: 24100 },
   { id: 'NEET', name: 'NEET UG', icon: '', color: 'linear-gradient(135deg,#16a34a,#0891b2)', desc: 'MBBS & BDS admissions across India.', tags: ['Biology', 'Physics', 'Chemistry'], students: 21300 },
   { id: 'SSC', name: 'SSC CGL / CHSL', icon: '', color: 'linear-gradient(135deg,#ea580c,#dc2626)', desc: 'Central government jobs via SSC.', tags: ['CGL', 'CHSL', 'MTS'], students: 15700 },
   { id: 'Bank', name: 'Banking (IBPS / SBI)', icon: '', color: 'linear-gradient(135deg,#7c3aed,#2563eb)', desc: 'PO, Clerk, SO - banking sector exams.', tags: ['PO', 'Clerk', 'RRB'], students: 12900 },
@@ -2743,7 +2743,7 @@ const DEFAULT_SUBJECTS = {
       { id: 'ss_indgeo', name: 'Indian Geography' },
       { id: 'ss_disaster', name: 'Disaster Management' },
     ]},
-    { id: 's_upsc_pol', name: 'Polity', icon: '-┼í-ô-»-╕-Å', color: 'rgba(79,142,247,.2)', sub: [
+    { id: 's_upsc_pol', name: 'Polity', icon: '🏛️', color: 'rgba(79,142,247,.2)', sub: [
       { id: 'ss_const', name: 'Indian Polity' },
       { id: 'ss_gov', name: 'Indian Governance' },
       { id: 'ss_ir', name: 'International Relations' },
@@ -2762,7 +2762,7 @@ const DEFAULT_SUBJECTS = {
   StatePCS: [
     { id: 's_pcs_hist', name: 'History', icon: '', color: 'rgba(139,92,246,.2)', sub: [{ id: 'ss_pcs_ancient', name: 'Ancient India' }, { id: 'ss_pcs_medieval', name: 'Medieval India' }, { id: 'ss_pcs_modern', name: 'Modern India' }, { id: 'ss_pcs_world', name: 'World History' }]},
     { id: 's_pcs_geo', name: 'Geography', icon: '', color: 'rgba(6,182,212,.2)', sub: [{ id: 'ss_pcs_phygeo', name: 'Physical Geography' }, { id: 'ss_pcs_upgeo', name: 'UP / State Geography' }]},
-    { id: 's_pcs_pol', name: 'Polity & Constitution', icon: '-┼í-ô-»-╕-Å', color: 'rgba(79,142,247,.2)', sub: [{ id: 'ss_pcs_const', name: 'Constitution' }, { id: 'ss_pcs_gov', name: 'State Governance' }]},
+    { id: 's_pcs_pol', name: 'Polity & Constitution', icon: '🏛️', color: 'rgba(79,142,247,.2)', sub: [{ id: 'ss_pcs_const', name: 'Constitution' }, { id: 'ss_pcs_gov', name: 'State Governance' }]},
     { id: 's_pcs_eco', name: 'Economics', icon: '', color: 'rgba(245,158,11,.2)', sub: [{ id: 'ss_pcs_eco', name: 'Indian Economy' }]},
     { id: 's_pcs_gk', name: 'General Knowledge', icon: '', color: 'rgba(6,182,212,.2)', sub: [{ id: 'ss_pcs_ca', name: 'Current Affairs' }, { id: 'ss_pcs_sci', name: 'General Science' }]},
     { id: 's_pcs_rea', name: 'Reasoning', icon: '', color: 'rgba(139,92,246,.2)', sub: []},
@@ -2777,14 +2777,14 @@ const DEFAULT_SUBJECTS = {
     { id: 's_tch_4', name: 'Mathematics', icon: '', color: 'rgba(245,158,11,.2)', sub: []},
     { id: 's_tch_5', name: 'Environmental Studies / Science', icon: '', color: 'rgba(52,211,153,.2)', sub: []},
     { id: 's_tch_6', name: 'Social Studies', icon: '', color: 'rgba(6,182,212,.2)', sub: []},
-    { id: 's_tch_7', name: 'Teaching Aptitude & GK', icon: '-á', color: 'rgba(139,92,246,.2)', sub: []},
+    { id: 's_tch_7', name: 'Teaching Aptitude & GK', icon: '', color: 'rgba(139,92,246,.2)', sub: []},
   ],
   CUET: [
-    { id: 's_cuet_1', name: 'General Test', icon: '-á', color: 'rgba(139,92,246,.2)', sub: []},
+    { id: 's_cuet_1', name: 'General Test', icon: '', color: 'rgba(139,92,246,.2)', sub: []},
     { id: 's_cuet_2', name: 'English', icon: '', color: 'rgba(236,72,153,.2)', sub: []},
     { id: 's_cuet_3', name: 'Hindi', icon: '', color: 'rgba(245,158,11,.2)', sub: []},
     { id: 's_cuet_4', name: 'Mathematics', icon: '', color: 'rgba(79,142,247,.2)', sub: []},
-    { id: 's_cuet_5', name: 'Physics', icon: '-┼í-║-»-╕-Å', color: 'rgba(79,142,247,.2)', sub: []},
+    { id: 's_cuet_5', name: 'Physics', icon: '⚙️', color: 'rgba(79,142,247,.2)', sub: []},
     { id: 's_cuet_6', name: 'Chemistry', icon: '', color: 'rgba(52,211,153,.2)', sub: []},
     { id: 's_cuet_7', name: 'Biology', icon: '', color: 'rgba(52,211,153,.2)', sub: []},
     { id: 's_cuet_8', name: 'Domain Subjects (Humanities / Commerce)', icon: '', color: 'rgba(6,182,212,.2)', sub: []},
@@ -2793,7 +2793,7 @@ const DEFAULT_SUBJECTS = {
     { id: 's_net_1', name: 'Paper 1 - Teaching & Research Aptitude', icon: '', color: 'rgba(139,92,246,.2)', sub: []},
     { id: 's_net_2', name: 'Paper 2 - Hindi', icon: '', color: 'rgba(236,72,153,.2)', sub: []},
     { id: 's_net_3', name: 'Paper 2 - English', icon: '', color: 'rgba(79,142,247,.2)', sub: []},
-    { id: 's_net_4', name: 'Paper 2 - Political Science', icon: '-┼í-ô-»-╕-Å', color: 'rgba(245,158,11,.2)', sub: []},
+    { id: 's_net_4', name: 'Paper 2 - Political Science', icon: '🏛️', color: 'rgba(245,158,11,.2)', sub: []},
     { id: 's_net_5', name: 'Paper 2 - History', icon: '', color: 'rgba(6,182,212,.2)', sub: []},
     { id: 's_net_6', name: 'Paper 2 - Education', icon: '', color: 'rgba(52,211,153,.2)', sub: []},
     { id: 's_net_7', name: 'Paper 2 - Commerce', icon: '', color: 'rgba(245,158,11,.2)', sub: []},
@@ -2802,7 +2802,7 @@ const DEFAULT_SUBJECTS = {
   SOLIGNOU: [
     { id: 's_sol_1', name: 'Hindi', icon: '', color: 'rgba(236,72,153,.2)', sub: []},
     { id: 's_sol_2', name: 'English', icon: '', color: 'rgba(79,142,247,.2)', sub: []},
-    { id: 's_sol_3', name: 'Political Science', icon: '-┼í-ô-»-╕-Å', color: 'rgba(245,158,11,.2)', sub: []},
+    { id: 's_sol_3', name: 'Political Science', icon: '🏛️', color: 'rgba(245,158,11,.2)', sub: []},
     { id: 's_sol_4', name: 'History', icon: '', color: 'rgba(6,182,212,.2)', sub: []},
     { id: 's_sol_5', name: 'Economics', icon: '', color: 'rgba(52,211,153,.2)', sub: []},
     { id: 's_sol_6', name: 'Sociology', icon: '', color: 'rgba(139,92,246,.2)', sub: []},
@@ -2815,19 +2815,19 @@ const DEFAULT_SUBJECTS = {
     { id: 's_cbse_3', name: 'Social Science', icon: '', color: 'rgba(6,182,212,.2)', sub: []},
     { id: 's_cbse_4', name: 'English', icon: '', color: 'rgba(236,72,153,.2)', sub: []},
     { id: 's_cbse_5', name: 'Hindi', icon: '', color: 'rgba(139,92,246,.2)', sub: []},
-    { id: 's_cbse_6', name: 'Physics', icon: '-┼í-║-»-╕-Å', color: 'rgba(79,142,247,.2)', sub: []},
+    { id: 's_cbse_6', name: 'Physics', icon: '⚙️', color: 'rgba(79,142,247,.2)', sub: []},
     { id: 's_cbse_7', name: 'Chemistry', icon: '', color: 'rgba(52,211,153,.2)', sub: []},
     { id: 's_cbse_8', name: 'Biology', icon: '', color: 'rgba(52,211,153,.2)', sub: []},
     { id: 's_cbse_9', name: 'Accountancy & Business Studies', icon: '', color: 'rgba(245,158,11,.2)', sub: []},
   ],
   JEE: [
-    { id: 's_jee_phy', name: 'Physics', icon: '-┼í-║-»-╕-Å', color: 'rgba(79,142,247,.2)', sub: [{ id: 'ss_mech', name: 'Mechanics' }, { id: 'ss_thermo', name: 'Thermodynamics' }, { id: 'ss_em', name: 'Electromagnetism' }, { id: 'ss_optics', name: 'Optics' }, { id: 'ss_modern_phy', name: 'Modern Physics' }]},
+    { id: 's_jee_phy', name: 'Physics', icon: '⚙️', color: 'rgba(79,142,247,.2)', sub: [{ id: 'ss_mech', name: 'Mechanics' }, { id: 'ss_thermo', name: 'Thermodynamics' }, { id: 'ss_em', name: 'Electromagnetism' }, { id: 'ss_optics', name: 'Optics' }, { id: 'ss_modern_phy', name: 'Modern Physics' }]},
     { id: 's_jee_chem', name: 'Chemistry', icon: '', color: 'rgba(52,211,153,.2)', sub: [{ id: 'ss_pchem', name: 'Physical Chemistry' }, { id: 'ss_ochem', name: 'Organic Chemistry' }, { id: 'ss_ichem', name: 'Inorganic Chemistry' }]},
     { id: 's_jee_math', name: 'Mathematics', icon: '', color: 'rgba(245,158,11,.2)', sub: [{ id: 'ss_calc', name: 'Calculus' }, { id: 'ss_algebra', name: 'Algebra' }, { id: 'ss_coord', name: 'Coordinate Geometry' }, { id: 'ss_trig', name: 'Trigonometry' }]},
   ],
   NEET: [
     { id: 's_neet_bio', name: 'Biology', icon: '', color: 'rgba(52,211,153,.2)', sub: [{ id: 'ss_bot', name: 'Botany' }, { id: 'ss_zoo', name: 'Zoology' }, { id: 'ss_cell', name: 'Cell Biology' }, { id: 'ss_gen', name: 'Genetics' }]},
-    { id: 's_neet_phy', name: 'Physics', icon: '-┼í-║-»-╕-Å', color: 'rgba(79,142,247,.2)', sub: [{ id: 'ss_n_mech', name: 'Mechanics' }, { id: 'ss_n_em', name: 'Electromagnetism' }]},
+    { id: 's_neet_phy', name: 'Physics', icon: '⚙️', color: 'rgba(79,142,247,.2)', sub: [{ id: 'ss_n_mech', name: 'Mechanics' }, { id: 'ss_n_em', name: 'Electromagnetism' }]},
     { id: 's_neet_chem', name: 'Chemistry', icon: '', color: 'rgba(6,182,212,.2)', sub: [{ id: 'ss_n_org', name: 'Organic Chemistry' }, { id: 'ss_n_inorg', name: 'Inorganic Chemistry' }]},
   ],
   SSC: [
@@ -2846,7 +2846,7 @@ const DEFAULT_SUBJECTS = {
   GATE: [
     { id: 's_gate_em', name: 'Engineering Mathematics', icon: '', color: 'rgba(245,158,11,.2)', sub: []},
     { id: 's_gate_core', name: 'Core Subject', icon: '', color: 'rgba(139,92,246,.2)', sub: []},
-    { id: 's_gate_apt', name: 'Aptitude', icon: '-á', color: 'rgba(236,72,153,.2)', sub: []},
+    { id: 's_gate_apt', name: 'Aptitude', icon: '', color: 'rgba(236,72,153,.2)', sub: []},
   ],
   CAT: [
     { id: 's_cat_varc', name: 'VARC', icon: '', color: 'rgba(236,72,153,.2)', sub: []},
@@ -2856,13 +2856,13 @@ const DEFAULT_SUBJECTS = {
   IELTS: [
     { id: 's_ielts_read', name: 'Reading', icon: '', color: 'rgba(79,142,247,.2)', sub: []},
     { id: 's_ielts_list', name: 'Listening', icon: '', color: 'rgba(52,211,153,.2)', sub: []},
-    { id: 's_ielts_writ', name: 'Writing', icon: '-┼ô-ì-»-╕-Å', color: 'rgba(245,158,11,.2)', sub: []},
+    { id: 's_ielts_writ', name: 'Writing', icon: '✍️', color: 'rgba(245,158,11,.2)', sub: []},
     { id: 's_ielts_spk', name: 'Speaking', icon: '', color: 'rgba(236,72,153,.2)', sub: []},
   ],
 };
 
 const DEFAULT_CURRENT_AFFAIRS = [
-  { id: 'ca_demo_daily', period: 'daily', title: 'Daily Current Affairs - 30 November 2026', date: '2026-11-30', month: 'November', year: 2026, summary: 'Today-ä-s essential national, international, economy and environment updates in one quick read.', content: '1. Polity - Important constitutional developments and Supreme Court observations.\n2. Economy - Key RBI policy updates, inflation and budget highlights.\n3. International - Major summits, bilateral visits and global developments.\n4. Environment - Climate action, biodiversity and conservation news.\n5. Science & Tech - New missions, innovations and health updates.', url: '', createdAt: '2026-11-30T08:00:00.000Z' },
+  { id: 'ca_demo_daily', period: 'daily', title: 'Daily Current Affairs - 30 November 2026', date: '2026-11-30', month: 'November', year: 2026, summary: "Today's essential national, international, economy and environment updates in one quick read.", content: '1. Polity - Important constitutional developments and Supreme Court observations.\n2. Economy - Key RBI policy updates, inflation and budget highlights.\n3. International - Major summits, bilateral visits and global developments.\n4. Environment - Climate action, biodiversity and conservation news.\n5. Science & Tech - New missions, innovations and health updates.', url: '', createdAt: '2026-11-30T08:00:00.000Z' },
   { id: 'ca_demo_weekly', period: 'weekly', title: 'Weekly Current Affairs Digest - Week 48', date: '2026-11-29', month: 'November', year: 2026, summary: 'A seven-day recap of the most exam-relevant stories, schemes and appointments.', content: '- National - Major policy decisions, bills and government schemes.\n- International - Summits, agreements and India-ä-s global engagements.\n- Economy - Markets, banking, inflation and trade updates.\n- Sports - Important tournaments, records and awards.\n- Persons in News - Appointments, honours and obituaries.', url: '', createdAt: '2026-11-29T08:00:00.000Z' },
   { id: 'ca_demo_monthly', period: 'monthly', title: 'Monthly Compilation - November 2026', date: '2026-11-30', month: 'November', year: 2026, summary: 'Complete month-wise revision notes for Prelims and Mains preparation.', content: 'This monthly compilation brings together:\n\n- Polity & Governance\n- Economy & Banking\n- International Relations\n- Environment & Ecology\n- Science & Technology\n- Art, Culture & History\n- Government Schemes\n- Important Reports & Indices\n\nUse this compilation for quick revision before mock tests.', url: '', createdAt: '2026-11-30T09:00:00.000Z' },
   { id: 'ca_demo_yearly', period: 'yearly', title: 'Yearly Current Affairs Compilation - 2025', date: '2025-12-31', month: 'December', year: 2025, summary: 'A full-year revision resource covering the biggest events, schemes and milestones.', content: 'The yearly compilation is organised month by month and covers:\n\n- National events and policy milestones\n- International summits and agreements\n- Economic surveys, budgets and banking updates\n- Environment, climate and biodiversity\n- Science, space and technology\n- Sports, awards and persons in news\n\nBest used for final revision and answer writing practice.', url: '', createdAt: '2025-12-31T09:00:00.000Z' },
@@ -3039,13 +3039,13 @@ function renderHeroBanners() {
             <div class="hb-overlay">
               ${b.title ? `<div class="hb-title">${b.title}</div>` : ''}
               ${b.subtitle ? `<div class="hb-sub">${b.subtitle}</div>` : ''}
-              ${b.link ? `<span class="tag tag-blue" style="align-self:flex-start;margin-top:.35rem;pointer-events:none">Open link -></span>` : ''}
+              ${b.link ? `<span class="tag tag-blue" style="align-self:flex-start;margin-top:.35rem;pointer-events:none">Open link</span>` : ''}
             </div>
           </div>`;
         }).join('')}
       </div>
-      ${banners.length > 1 ? `<button class="hb-nav hb-prev" onclick="event.stopPropagation();stepBanner(-1)">-╣</button>
-      <button class="hb-nav hb-next" onclick="event.stopPropagation();stepBanner(1)">-║</button>
+      ${banners.length > 1 ? `<button class="hb-nav hb-prev" aria-label="Previous banner" onclick="event.stopPropagation();stepBanner(-1)">&#10094;</button>
+      <button class="hb-nav hb-next" aria-label="Next banner" onclick="event.stopPropagation();stepBanner(1)">&#10095;</button>
       <div class="hb-dots">${banners.map((b, i) => `<button class="hb-dot ${i === _bannerIdx ? 'on' : ''}" onclick="event.stopPropagation();goBannerTo(${i})"></button>`).join('')}</div>` : ''}
     </div>`;
   });
@@ -3386,7 +3386,7 @@ function renderSHome(el, exam) {
     <div class="g4c" style="margin-bottom:1.25rem">
       <div class="sc"><div class="sc-v" style="background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent">${vids.length}</div><div class="sc-l"> Video Lectures</div></div>
       <div class="sc"><div class="sc-v" style="background:var(--grad2);-webkit-background-clip:text;-webkit-text-fill-color:transparent">${pdfs.length}</div><div class="sc-l"> Study Notes</div></div>
-      <div class="sc"><div class="sc-v" style="background:linear-gradient(135deg,var(--green),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent">${results.length}</div><div class="sc-l">-┼ô Tests Done</div></div>
+      <div class="sc"><div class="sc-v" style="background:linear-gradient(135deg,var(--green),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent">${results.length}</div><div class="sc-l">✅ Tests Done</div></div>
       <div class="sc"><div class="sc-v" style="background:linear-gradient(135deg,var(--gold),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent">${avg}%</div><div class="sc-l"> Avg Score</div></div>
     </div>
 
@@ -3398,18 +3398,18 @@ function renderSHome(el, exam) {
         ${vids.slice(-4).reverse().map(v => `
           <div class="list-item" style="cursor:pointer" onclick="playVideo('${v.id}')">
             <div class="li-icon" style="background:rgba(91,158,249,.15)">Play</div>
-            <div class="li-info"><div class="li-name">${v.title}</div><div class="li-meta">${v.subject}${v.subSubject ? ' -║ ' + v.subSubject : ''} - ${v.duration || '?'}${v.isPaid ? ' - -¡- Paid' : ''}</div></div>
+            <div class="li-info"><div class="li-name">${v.title}</div><div class="li-meta">${v.subject}${v.subSubject ? ' › ' + v.subSubject : ''} - ${v.duration || '?'}${v.isPaid ? ' -  Paid' : ''}</div></div>
           </div>`).join('') || '<div style="color:var(--t3);font-size:.8rem;padding:.5rem">No videos yet</div>'}
         <button class="btn btn-g btn-sm" style="width:100%;margin-top:.5rem" onclick="sNav('s-videos')">All Videos -></button>
       </div>
       <div class="card">
-        <div class="card-t">-┼ô Available Tests</div>
+        <div class="card-t">✅ Available Tests</div>
         ${tests.slice(0, 4).map(t => {
           const done = results.find(r => r.testId === t.id);
           const mcqs = (db.get('mcqs') || []).filter(q => t.questions && t.questions.includes(q.id));
           return `<div class="list-item" style="cursor:pointer" onclick="startTest('${t.id}')">
             <div class="li-icon" style="background:rgba(155,114,247,.15)"></div>
-            <div class="li-info"><div class="li-name">${t.name}</div><div class="li-meta">-Å-▒ ${t.duration}min - -£ ${mcqs.length}${t.totalQuestions ? ' / ' + t.totalQuestions : ''}Q - ${done ? 'Done Done: ' + done.pct + '%' : 'Not attempted'}${t.isPaid ? ' - -¡- Paid' : ''}</div></div>
+            <div class="li-info"><div class="li-name">${t.name}</div><div class="li-meta">⏱ ${t.duration}min -  ${mcqs.length}${t.totalQuestions ? ' / ' + t.totalQuestions : ''}Q - ${done ? 'Done Done: ' + done.pct + '%' : 'Not attempted'}${t.isPaid ? ' -  Paid' : ''}</div></div>
             <span class="tag ${done ? 'tag-green' : 'tag-blue'}">${done ? 'Retake' : 'Start'}</span>
           </div>`;
         }).join('') || '<div style="color:var(--t3);font-size:.8rem;padding:.5rem">No tests yet</div>'}
@@ -3434,6 +3434,11 @@ function renderSHome(el, exam) {
 
 // - COURSE / BATCH CARDS (student view) -
 function getBatchSubjects(b) { return Array.isArray(b && b.subjects) ? b.subjects : []; }
+function getSections(examId, subjectId){
+  const subjects = (db.get('subjects') || DEFAULT_SUBJECTS)[examId] || [];
+  const sub = subjects.find(s=>s.id===subjectId) || {};
+  return Array.isArray(sub.sub) ? sub.sub : [];
+}
 function renderCourseCards(batches) {
   if (!batches || !batches.length) {
     return `<div class="card" style="margin-bottom:1rem">
@@ -3461,7 +3466,7 @@ function renderCourseCards(batches) {
           : '<span style="font-size:.72rem;color:var(--t3)">No subjects added to this batch yet.</span>';
         return `<div class="course-card">
           <div class="cc-top">
-            <div class="cc-ic">${enrolled ? '-┼ô' : pending ? '-Å-│' : ''}</div>
+            <div class="cc-ic">${enrolled ? '✅' : pending ? '⏳' : ''}</div>
             <div>
               <div class="cc-name">${b.name}</div>
               <div class="cc-meta"> ${vc} videos -  ${pc} notes${b.caAccess ? ' -  Current Affairs' : ''}</div>
@@ -3474,7 +3479,7 @@ function renderCourseCards(batches) {
             ${enrolled
               ? `<span class="tag tag-green">Done Enrolled</span>`
               : pending
-                ? `<span class="tag tag-gold">-Å-│ Pending approval</span>`
+                ? `<span class="tag tag-gold">⏳ Pending approval</span>`
                 : `<button class="btn btn-p btn-sm" onclick="openCoursePayModal('${b.id}')"> Pay & Unlock</button>`}
           </div>
           ${enrolled ? `<div class="mcc-actions">
@@ -3552,7 +3557,7 @@ function openMyCourses() {
     </div>
     ${renderSubscriptionSummary()}
     <div class="card" style="margin-bottom:1rem">
-      <div class="card-t">-┼ô Unlocked Batches (${myCourses.length})</div>
+      <div class="card-t">✅ Unlocked Batches (${myCourses.length})</div>
       ${myCourses.length ? renderCourseCards(myCourses) : `<div style="color:var(--t3);font-size:.82rem;line-height:1.7">No course enrolled yet. Pay for a batch below; after admin approval its subjects, videos and PDFs unlock here.</div>`}
     </div>
     <div class="card">
@@ -3577,7 +3582,7 @@ function renderSubscriptionSummary() {
            <button class="btn btn-p btn-sm" onclick="showPage('page-student');sNav('s-videos')">Open Paid Content -></button>
          </div>`
       : pending
-        ? `<div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap"><span class="tag tag-gold">-Å-│ Payment under review</span><span style="font-size:.78rem;color:var(--t2)">Admin will activate your subscription after verification.</span></div>`
+        ? `<div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap"><span class="tag tag-gold">⏳ Payment under review</span><span style="font-size:.78rem;color:var(--t2)">Admin will activate your subscription after verification.</span></div>`
         : `<div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap"><span class="tag tag-blue">No active course access</span><button class="btn btn-p btn-sm" onclick="sNav('s-courses')">View Courses</button></div>`}
   </div>`;
 }
@@ -3642,9 +3647,9 @@ function renderSVideos(el, exam, filterSubjId) {
             <div class="vp-meta">
               <span class="tag tag-blue">${playingVid.subject || 'General'}</span>
               ${playingVid.subSubject ? `<span class="tag tag-purple">${playingVid.subSubject}</span>` : ''}
-              ${playingVid.isPaid ? '<span class="tag tag-gold">-¡- Paid</span>' : '<span class="tag tag-green">Free</span>'}
+              ${playingVid.isPaid ? '<span class="tag tag-gold"> Paid</span>' : '<span class="tag tag-green">Free</span>'}
               ${playingVid.batch ? `<span class="tag ${playingLocked ? 'tag-gold' : 'tag-green'}">${playingLocked ? ' ' : 'Done '}${playingVid.batch}</span>` : ''}
-              <span>-Å-▒ ${playingVid.duration || 'N/A'}</span>
+              <span>⏱ ${playingVid.duration || 'N/A'}</span>
             </div>
             <div style="font-size:.78rem;color:var(--t2);margin-top:.5rem;line-height:1.6">${playingVid.desc || ''}</div>
           </div>` : ''}
@@ -3671,7 +3676,7 @@ function renderSVideos(el, exam, filterSubjId) {
               })()}</div>
               <div class="pl-info">
                 <div class="pl-vtitle">${v.title}</div>
-                <div class="pl-vmeta">${v.subject || ''}${v.subSubject ? ' -║ ' + v.subSubject : ''}${v.batch ? ' - ' + v.batch : ''}${v.isPaid ? ' - -¡- Paid' : ''}</div>
+                <div class="pl-vmeta">${v.subject || ''}${v.subSubject ? ' › ' + v.subSubject : ''}${v.batch ? ' - ' + v.batch : ''}${v.isPaid ? ' -  Paid' : ''}</div>
               </div>
               <div class="pl-dur">${locked ? '' : (v.duration || '')}</div>
             </div>`;
@@ -3774,25 +3779,26 @@ const NKP = {
       <div class="nkp-brand">NK Global Education</div>
       <div class="nkp-ytcover" aria-hidden="true"></div>
       <div class="nkp-ytcover-top" aria-hidden="true"></div>
-      <div class="nkp-big">Play</div>
+      <div class="nkp-big">▶</div>
       <div class="nkp-flash l"></div><div class="nkp-flash r"></div><div class="nkp-flash c"></div>
       <div class="nkp-menu" data-menu="rate"></div>
       <div class="nkp-menu" data-menu="quality" style="right:52px"></div>
       <div class="nkp-bar">
         <input class="nkp-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek">
         <div class="nkp-row">
-          <button class="nkp-b" data-a="play" title="Play / Pause (space)">Play</button>
-          <button class="nkp-b" data-a="back" title="Back 10 s (<-)">-Å-¬</button>
-          <button class="nkp-b" data-a="fwd" title="Forward 10 s (->)">-Å(c)</button>
-          <button class="nkp-b" data-a="mute" title="Mute (m)"></button>
+          <button class="nkp-b" data-a="play" title="Play / Pause">▶ Play</button>
+          <button class="nkp-b" data-a="back" title="Back 10 seconds">⏪ 10s</button>
+          <button class="nkp-b" data-a="fwd" title="Forward 10 seconds">10s ⏩</button>
+          <button class="nkp-b" data-a="mute" title="Mute / Unmute">🔇 Sound</button>
           <input class="nkp-vol" type="range" min="0" max="100" value="100" aria-label="Volume">
           <span class="nkp-t">0:00 / 0:00</span>
           <span class="nkp-sp"></span>
+          <button class="nkp-b nkp-quality" data-a="quality" title="Video quality">HD Auto</button>
           <button class="nkp-b nkp-rate" data-a="rate" title="Playback speed">1x</button>
-          <button class="nkp-b" data-a="full" title="Fullscreen (f)">-║-╢</button>
+          <button class="nkp-b" data-a="full" title="Fullscreen">⛶ Fullscreen</button>
         </div>
       </div>
-      <div class="nkp-err"><div style="font-size:2rem">-┼í-á-»-╕-Å</div><div class="nkp-errmsg"></div></div>`;
+      <div class="nkp-err"><div style="font-size:2rem">⚠️</div><div class="nkp-errmsg"></div></div>`;
     const $ = sel => root.querySelector(sel);
     const seek = $('.nkp-seek'), vol = $('.nkp-vol'), tEl = $('.nkp-t'), menu = $('.nkp-menu');
     const qMenu = root.querySelector('.nkp-menu[data-menu="quality"]');
@@ -3804,7 +3810,7 @@ const NKP = {
     const cur = () => { try { return a.cur() || 0; } catch (e) { return 0; } };
     const dur = () => { try { return a.dur() || 0; } catch (e) { return 0; } };
     const toggle = () => { if (!a) return; a.playing() ? a.pause() : a.play(); };
-    const skip = d => { if (!a) return; const t = Math.min(Math.max(0, cur() + d), dur() || 1e9); a.seek(t); flash(d < 0 ? 'l' : 'r', (d < 0 ? '-╦å-Ö' : '+') + Math.abs(d) + ' s'); };
+    const skip = d => { if (!a) return; const t = Math.min(Math.max(0, cur() + d), dur() || 1e9); a.seek(t); flash(d < 0 ? 'l' : 'r', (d < 0 ? '-' : '+') + Math.abs(d) + ' s'); };
     const setRate = r => {
       rate = r; try { a.rate(r); } catch (e) {}
       $('.nkp-rate').textContent = (r === 1 ? '1' : String(r)) + 'x';
@@ -3830,11 +3836,12 @@ const NKP = {
       const list = Array.isArray(levels) ? levels.slice() : [];
       const opts = ['auto'].concat(list.filter(x => x && x !== 'auto'));
       qMenu.innerHTML = opts.map(q => `<button data-q="${q}" class="${q===qLabel?'on':''}">${qualityLabels[q] || q}</button>`).join('');
-      if (qBtn) qBtn.style.display = opts.length > 1 ? '' : 'none';
+      if (qBtn) qBtn.style.display = (opts.length > 1 || (a && a.getQuality)) ? '' : 'none';
     };
     const awake = () => { root.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => root.classList.add('idle'), 2600); };
 
     menu.innerHTML = this.RATES.map(r => `<button data-r="${r}" class="${r === 1 ? 'on' : ''}">${r === 1 ? 'Normal' : r + 'x'}</button>`).join('');
+    if (qMenu) qMenu.innerHTML = '<button data-q="auto" class="on">Auto</button>';
     menu.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setRate(+b.dataset.r); menu.classList.remove('open'); } });
     if (qMenu) qMenu.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setQuality(b.dataset.q); qMenu.classList.remove('open'); } });
 
@@ -3853,7 +3860,7 @@ const NKP = {
     seek.addEventListener('change', () => { if (a) a.seek(seek.value / 1000 * dur()); dragging = false; });
     vol.addEventListener('input', () => { if (a) { a.vol(+vol.value); if (+vol.value > 0) a.mute(false); } });
 
-    // click = play/pause, double click: left/right third = -╦å-£10 s, middle = fullscreen
+    // click = play/pause, double click: left/right third = 10s seek, middle = fullscreen
     const shield = $('.nkp-shield'); let clickT = null;
     shield.addEventListener('click', () => { menu.classList.remove('open'); if (qMenu) qMenu.classList.remove('open'); root.focus({ preventScroll: true }); if (clickT) return; clickT = setTimeout(() => { clickT = null; toggle(); }, 260); });
     shield.addEventListener('dblclick', e => {
@@ -3882,8 +3889,8 @@ const NKP = {
       if (!a) return;
       const d = dur(), c = cur(), playing = a.playing();
       root.classList.toggle('paused', !playing);
-      $('[data-a="play"]').textContent = playing ? 'Pause' : 'Play';
-      $('[data-a="mute"]').textContent = a.isMuted() ? '' : '';
+      $('[data-a="play"]').textContent = playing ? '⏸ Pause' : '▶ Play';
+      $('[data-a="mute"]').textContent = a.isMuted() ? '🔈 Unmute' : '🔇 Sound';
       if (!dragging) { seek.value = d ? Math.round(c / d * 1000) : 0; tEl.textContent = this.fmt(c) + ' / ' + this.fmt(d); }
     };
     const destroy = () => { dead = true; clearInterval(timer); clearTimeout(idleT); try { a && a.destroy(); } catch (e) {} };
@@ -3893,11 +3900,12 @@ const NKP = {
 
     if (src.src) {                       // an uploaded / direct video file
       const v = document.createElement('video');
-      v.playsInline = true; v.preload = 'metadata'; v.src = src.src;
+      v.playsInline = true; v.preload = 'metadata'; v.crossOrigin = v.crossOrigin || null; v.src = src.src; v.textTracks && Array.from(v.textTracks).forEach(t=>{ try{ t.mode='disabled'; }catch(e){} });
       $('#' + id + '-m').replaceWith(v);
       v.addEventListener('error', () => fail('This video file could not be loaded.'));
       v.addEventListener('waiting', () => root.classList.add('loading'));
       v.addEventListener('playing', () => root.classList.remove('loading'));
+      v.addEventListener('loadedmetadata', () => { try { Array.from(v.textTracks||[]).forEach(t=>t.mode='disabled'); } catch(e){} });
       refreshQualityMenu([]);
       ready({
         play: () => v.play(), pause: () => v.pause(), playing: () => !v.paused && !v.ended,
@@ -3913,7 +3921,7 @@ const NKP = {
     const stage = root.querySelector('.nkp-stage');
     const poster = document.createElement('div');
     poster.className = 'nkp-poster';
-    poster.innerHTML = '<div class="nkp-poster-play">-û╢</div><div class="nkp-poster-label">Play lesson</div>';
+    poster.innerHTML = '<div class="nkp-poster-play">▶</div><div class="nkp-poster-label">Play lesson</div>';
     stage.innerHTML = ''; stage.appendChild(poster);
     root.classList.remove('loading');
     let started = false;
@@ -3924,7 +3932,7 @@ const NKP = {
         if (dead || !document.body.contains(root)) return;
         let P = null, attempt = 0;
         const embedSrc = host => {
-          const q = new URLSearchParams({ autoplay:'1', enablejsapi: '1', controls: '0', disablekb: '1', fs: '0', rel: '0', modestbranding: '1', iv_load_policy: '3', playsinline: '1', origin: location.origin, widget_referrer: location.href });
+          const q = new URLSearchParams({ autoplay:'1', enablejsapi: '1', controls: '0', disablekb: '1', fs: '0', rel: '0', modestbranding: '1', iv_load_policy: '3', playsinline: '1', cc_load_policy: '0', hl: 'en', origin: location.origin, widget_referrer: location.href });
           if (yt.start) q.set('start', String(yt.start));
           if (yt.id) return `${host}/embed/${yt.id}?${q}`;
           q.set('listType', 'playlist'); q.set('list', yt.list);
@@ -3983,7 +3991,7 @@ function buildVideoPlayer(v) {
   const mount = src => { const html = NKP.shell(); const id = html.match(/id="(nkp\d+)"/)[1]; setTimeout(() => NKP.mount(id, src), 0); return html; };
   if (yt) return mount({ yt });
   if (v.isYoutube) {
-    return `<div class="vp-placeholder"><div class="pp-icon">-┼í-á-»-╕-Å</div><p>${esc(v.title)}</p><p style="font-size:.75rem;max-width:30ch;margin:.4rem auto 0">This YouTube link looks invalid. Please tell the admin to re-add the video.</p></div>`;
+    return `<div class="vp-placeholder"><div class="pp-icon">⚠️</div><p>${esc(v.title)}</p><p style="font-size:.75rem;max-width:30ch;margin:.4rem auto 0">This YouTube link looks invalid. Please tell the admin to re-add the video.</p></div>`;
   }
   if (v.url) return mount({ src: v.url });
   return `<div class="vp-placeholder"><div class="pp-icon"></div><p>${esc(v.title)}</p><p style="font-size:.75rem">Video file not available for preview</p></div>`;
@@ -3997,14 +4005,14 @@ function checkVideoUrlInput() {
   if (!val) { el.innerHTML = ''; return; }
   const yt = parseYouTube(val);
   if (yt) {
-    el.innerHTML = `<div class="uv-hint ok">-┼ô YouTube ${yt.id ? 'video' : 'playlist'} detected - students will watch it inside your app.<br>
+    el.innerHTML = `<div class="uv-hint ok">✅ YouTube ${yt.id ? 'video' : 'playlist'} detected - students will watch it inside your app.<br>
       <span>Set this video's visibility on YouTube to <strong>Unlisted</strong> (not Private) and keep <strong>Allow embedding</strong> on, otherwise it will not play.</span></div>`;
   } else if (/youtu/i.test(val)) {
-    el.innerHTML = `<div class="uv-hint bad">-┼í-á-»-╕-Å This does not look like a full YouTube video link. Copy it from YouTube -> Share -> Copy link.</div>`;
+    el.innerHTML = `<div class="uv-hint bad">⚠️ This does not look like a full YouTube video link. Copy it from YouTube -> Share -> Copy link.</div>`;
   } else if (/^https?:\/\//i.test(val)) {
     el.innerHTML = `<div class="uv-hint ok"> Direct video link detected (works for .mp4 / .webm files).</div>`;
   } else {
-    el.innerHTML = `<div class="uv-hint bad">-┼í-á-»-╕-Å Paste a link that starts with https://</div>`;
+    el.innerHTML = `<div class="uv-hint bad">⚠️ Paste a link that starts with https://</div>`;
   }
 }
 
@@ -4097,7 +4105,7 @@ function renderSPDFs(el, exam, filterSubjId) {
             <div class="pdf-meta">${p.subject || ''} - ${p.pages || '?'} pages - ${p.link ? ' Link' : (p.size || '')}</div>
             <div class="pdf-subj">
               <span class="tag tag-${p.category === 'PYQ' ? 'gold' : p.category === 'Notes' ? 'blue' : 'purple'}">${p.category || 'Notes'}</span>
-              ${p.isPaid ? '<span class="tag tag-gold">-¡- Paid</span>' : '<span class="tag tag-green">Free</span>'}
+              ${p.isPaid ? '<span class="tag tag-gold"> Paid</span>' : '<span class="tag tag-green">Free</span>'}
               ${pdfCourseNames(p).slice(0, 2).map(n => `<span class="tag ${locked ? 'tag-gold' : 'tag-green'}">${locked ? ' ' : 'Done '}${esc(n)}</span>`).join('')}
               ${pdfCourseNames(p).length > 2 ? `<span class="tag tag-blue">+${pdfCourseNames(p).length - 2} more</span>` : ''}
             </div>
@@ -4307,15 +4315,15 @@ function testCardHtml(t, results) {
     <div class="tc-icon" style="background:rgba(155,114,247,.15)"></div>
     <div class="tc-name">${esc(t.name)}</div>
     <div class="tc-meta">
-      <span>-Å-▒ ${t.duration} min</span>
-      <span>-£ ${totalQ ? `${mcqs.length} / ${totalQ}` : mcqs.length} Questions</span>
+      <span>⏱ ${t.duration} min</span>
+      <span> ${totalQ ? `${mcqs.length} / ${totalQ}` : mcqs.length} Questions</span>
       <span>+${t.marksPerQ}M / -${t.negMarks}M</span>
       <span class="tag tag-${t.difficulty === 'Easy' ? 'green' : t.difficulty === 'Hard' ? 'red' : 'blue'}">${t.difficulty}</span>
-      ${t.isPaid ? '<span class="tag tag-gold">-¡- Paid</span>' : '<span class="tag tag-green">Free</span>'}
+      ${t.isPaid ? '<span class="tag tag-gold"> Paid</span>' : '<span class="tag tag-green">Free</span>'}
     </div>
     ${locked
       ? `<div style="font-size:.74rem;color:var(--gold);margin-bottom:.6rem"> Paid test - subscribe or get approval to unlock</div>`
-      : done ? `<div style="font-size:.74rem;color:var(--green);margin-bottom:.6rem">-┼ô Attempted - Score: ${done.pct}%</div>` : `<div style="font-size:.74rem;color:var(--t3);margin-bottom:.6rem">${esc(t.instructions || 'Click to attempt this test')}</div>`}
+      : done ? `<div style="font-size:.74rem;color:var(--green);margin-bottom:.6rem">✅ Attempted - Score: ${done.pct}%</div>` : `<div style="font-size:.74rem;color:var(--t3);margin-bottom:.6rem">${esc(t.instructions || 'Click to attempt this test')}</div>`}
     <div class="tc-status ${done ? 'ts-done' : 'ts-new'}">${locked ? ' Unlock Premium' : done ? 'Retry Retake Test' : 'Play Start Test'}</div>
   </div>`;
 }
@@ -4338,7 +4346,7 @@ function renderSTests(el, exam) {
   const chap = sec && (sec.chapters || []).find(x => x.id === ts.chapterId);
   const kindIs = k => t => testKind(t) === k;
   const grid = list => `<div class="test-grid">${list.map(t => testCardHtml(t, results)).join('') || '<div style="color:var(--t3);padding:2rem;text-align:center;grid-column:1/-1">No tests here yet. Check back soon!</div>'}</div>`;
-  const crumb = parts => `<div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;font-size:.8rem;margin:.2rem 0 1rem">${parts.map((p, i) => p.go ? `<a href="javascript:void(0)" onclick="${p.go}" style="color:var(--blue);font-weight:600">${p.label}</a>${i < parts.length - 1 ? '<span style="color:var(--t3)">-║</span>' : ''}` : `<span style="font-weight:700">${p.label}</span>`).join('')}</div>`;
+  const crumb = parts => `<div style="display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;font-size:.8rem;margin:.2rem 0 1rem">${parts.map((p, i) => p.go ? `<a href="javascript:void(0)" onclick="${p.go}" style="color:var(--blue);font-weight:600">${p.label}</a>${i < parts.length - 1 ? '<span style="color:var(--t3)">›</span>' : ''}` : `<span style="font-weight:700">${p.label}</span>`).join('')}</div>`;
   const tabs = [['all', ' All Tests'], ['subject', ' Subject-wise'], ['sectional', ' Sectional']];
 
   let body = '', sub = `${allTests.length} tests available`;
@@ -4373,7 +4381,7 @@ function renderSTests(el, exam) {
   }
   el.innerHTML = `
     <div class="dash-hd">
-      <div class="dash-title">-┼ô Test Series</div>
+      <div class="dash-title">✅ Test Series</div>
       <div class="dash-sub">${sub}</div>
     </div>
     <div class="ca-tabs" style="margin-bottom:1rem">
@@ -4437,7 +4445,7 @@ function renderMCQ() {
 
     <div class="mcq-side">
       <div class="mcs-head">
-        <div class="mcs-title">-Å-▒ Time Left</div>
+        <div class="mcs-title">⏱ Time Left</div>
         <div class="mcs-timer" id="mcqTimer">${fmtTime(APP.testTimeLeft)}</div>
         <div style="font-size:.7rem;color:rgba(255,255,255,.7);margin-top:.2rem">${test.name}</div>
       </div>
@@ -4451,7 +4459,7 @@ function renderMCQ() {
           ${qs.map((q2, i) => `<div class="qn ${i === APP.currentQ ? 'cur' : APP.testAnswers[q2.id] !== undefined ? 'ans' : ''}" onclick="goQ(${i})">${i + 1}</div>`).join('')}
         </div>
         <div style="font-size:.68rem;color:var(--t3);margin-bottom:.75rem">
-          <span style="color:var(--green)">-ö-Å</span> Answered &nbsp; <span style="color:var(--blue)">-ö-Å</span> Current &nbsp; <span style="color:var(--t3)">-ö-Å</span> Not visited
+          <span style="color:var(--green)">•</span> Answered &nbsp; <span style="color:var(--blue)">•</span> Current &nbsp; <span style="color:var(--t3)">•</span> Not visited
         </div>
         <button class="btn btn-danger btn-sm" style="width:100%" onclick="confirmSubmit()">Submit Test</button>
       </div>
@@ -4531,7 +4539,7 @@ function renderResult(result, qs) {
 
     <div class="result-stat-grid">
       <div class="rsg-c"><div class="rsg-v" style="color:var(--green)">${result.correct}</div><div class="rsg-l">Done Correct</div></div>
-      <div class="rsg-c"><div class="rsg-v" style="color:var(--red)">${result.wrong}</div><div class="rsg-l">-┼ô-ö Wrong</div></div>
+      <div class="rsg-c"><div class="rsg-v" style="color:var(--red)">${result.wrong}</div><div class="rsg-l">❌ Wrong</div></div>
       <div class="rsg-c"><div class="rsg-v" style="color:var(--t3)">${result.skipped}</div><div class="rsg-l">- Skipped</div></div>
       <div class="rsg-c"><div class="rsg-v" style="color:var(--blue)">${result.score.toFixed(1)} / ${result.total}</div><div class="rsg-l">Marks</div></div>
     </div>
@@ -4544,7 +4552,7 @@ function renderResult(result, qs) {
           const isC = ua === q.correct;
           const isS = ua === undefined;
           return `<div style="padding:.85rem;border-radius:10px;border:1px solid ${isS ? 'var(--b1)' : isC ? 'rgba(52,211,153,.3)' : 'rgba(248,113,113,.3)'};background:${isS ? 'var(--s2)' : isC ? 'rgba(52,211,153,.05)' : 'rgba(248,113,113,.05)'}">
-            <div style="font-size:.74rem;font-weight:700;color:var(--t2);margin-bottom:.35rem">Q${i + 1} - ${isS ? '-┼ô Skipped' : isC ? '-┼ô Correct' : '-┼Æ Wrong'}</div>
+            <div style="font-size:.74rem;font-weight:700;color:var(--t2);margin-bottom:.35rem">Q${i + 1} - ${isS ? '✅ Skipped' : isC ? '✅ Correct' : '❌ Wrong'}</div>
             <div style="font-size:.88rem;margin-bottom:.5rem;font-weight:500">${q.question}</div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:.3rem;margin-bottom:.4rem">
               ${q.options.map((opt, oi) => `<div style="font-size:.76rem;padding:.3rem .55rem;border-radius:6px;background:${oi === q.correct ? 'rgba(52,211,153,.15)' : ua === oi && !isC ? 'rgba(248,113,113,.15)' : 'var(--s3)'};border:1px solid ${oi === q.correct ? 'rgba(52,211,153,.3)' : ua === oi && !isC ? 'rgba(248,113,113,.3)' : 'var(--b1)'}">${'ABCD'[oi]}. ${opt}${oi === q.correct ? ' Done' : ''}</div>`).join('')}
@@ -4604,7 +4612,7 @@ function renderSAnalytics(el, exam) {
             <div class="li-icon" style="background:${r.pct >= 70 ? 'rgba(52,211,153,.15)' : r.pct >= 50 ? 'rgba(251,191,36,.15)' : 'rgba(248,113,113,.15)'}">
               ${r.pct >= 70 ? '' : r.pct >= 50 ? '' : ''}
             </div>
-            <div class="li-info"><div class="li-name">${r.testName}</div><div class="li-meta">${r.date} - ${r.correct}Done ${r.wrong}-┼ô-ö</div></div>
+            <div class="li-info"><div class="li-name">${r.testName}</div><div class="li-meta">${r.date} - ${r.correct}Done ${r.wrong}❌</div></div>
             <div style="font-size:.9rem;font-weight:800;color:${r.pct >= 70 ? 'var(--green)' : r.pct >= 50 ? 'var(--gold)' : 'var(--red)'}">${r.pct}%</div>
           </div>`).join('')}
       </div>
@@ -4651,12 +4659,12 @@ function renderSPlan(el, exam) {
     <div class="g3c" style="margin-bottom:1rem">
       <div class="sc"><div class="sc-v" style="color:var(--blue)">${targets.length}</div><div class="sc-l">Total Targets</div></div>
       <div class="sc"><div class="sc-v" style="color:var(--green)">${doneCount}</div><div class="sc-l">Done Done</div></div>
-      <div class="sc"><div class="sc-v" style="color:var(--gold)">${pendingCount}</div><div class="sc-l">-ö-╣ Pending</div></div>
+      <div class="sc"><div class="sc-v" style="color:var(--gold)">${pendingCount}</div><div class="sc-l">○ Pending</div></div>
     </div>
     <div class="card" style="margin-bottom:1rem">
       <div class="card-t">This Week</div>
       <div class="week-grid">
-        ${days.map((d, i) => `<div class="day-c ${i + 1 === today ? 'today' : i + 1 < today ? 'done' : ''}"><div class="dc-d">${d}</div><div>${i + 1 < today ? 'Done' : i + 1 === today ? 'Play' : '-ö-╣'}</div></div>`).join('')}
+        ${days.map((d, i) => `<div class="day-c ${i + 1 === today ? 'today' : i + 1 < today ? 'done' : ''}"><div class="dc-d">${d}</div><div>${i + 1 < today ? 'Done' : i + 1 === today ? 'Play' : '○'}</div></div>`).join('')}
       </div>
     </div>
     <div class="card">
@@ -4665,7 +4673,7 @@ function renderSPlan(el, exam) {
         <button class="btn btn-p btn-sm" onclick="openStudyPlanModal()">+ Add Target</button>
       </div>
       ${targets.length ? targets.map(t => `<div class="list-item" style="margin-bottom:.4rem">
-        <button class="btn ${t.done ? 'btn-green' : 'btn-g'} btn-xs" onclick="toggleStudyTarget('${t.id}')" title="Toggle done / pending" style="font-weight:900">${t.done ? 'Done' : '-ö-╣'}</button>
+        <button class="btn ${t.done ? 'btn-green' : 'btn-g'} btn-xs" onclick="toggleStudyTarget('${t.id}')" title="Toggle done / pending" style="font-weight:900">${t.done ? 'Done' : '○'}</button>
         <div class="li-info">
           <div class="li-name" style="${t.done ? 'text-decoration:line-through;color:var(--t3)' : ''}">${t.subject || 'Study'} - ${t.topic}</div>
           <div class="li-meta">${t.time || 'Anytime'}${t.date ? ' - ' + new Date(t.date + 'T00:00:00').toLocaleDateString() : ''}</div>
@@ -4890,16 +4898,16 @@ function renderAOverview(el) {
       <div class="sc"><div class="sc-v" style="color:var(--blue)">${ss}</div><div class="sc-l"> Registered Students</div></div>
       <div class="sc"><div class="sc-v" style="color:var(--purple)">${vs}</div><div class="sc-l">Videos Uploaded</div></div>
       <div class="sc"><div class="sc-v" style="color:var(--green)">${ps}</div><div class="sc-l">PDFs Uploaded</div></div>
-      <div class="sc"><div class="sc-v" style="color:var(--gold)">${qs}</div><div class="sc-l">-£ MCQ Questions</div></div>
+      <div class="sc"><div class="sc-v" style="color:var(--gold)">${qs}</div><div class="sc-l">MCQ Questions</div></div>
     </div>
     <div class="g2c">
       <div class="card">
-        <div class="card-t">-┼íQuick Actions</div>
+        <div class="card-t">⚡ Quick Actions</div>
         <div style="display:flex;flex-direction:column;gap:.5rem">
           <button class="btn btn-p" onclick="openUploadVidModal()"> Upload Video Lecture</button>
           <button class="btn btn-2" onclick="openPdfModal()"> Upload PDF / Notes</button>
-          <button class="btn btn-g" onclick="openCreateTestModal()">-┼ô Create Test Series</button>
-          <button class="btn btn-g" onclick="openAddMcqModal()">-£ Add MCQ Question</button>
+          <button class="btn btn-g" onclick="openCreateTestModal()">✅ Create Test Series</button>
+          <button class="btn btn-g" onclick="openAddMcqModal()"> Add MCQ Question</button>
           <button class="btn btn-g" onclick="openOverlay('addSubjModal');populateExamDropdowns()"> Add Subject / Sub-topic</button>
           <button class="btn btn-g" onclick="openBatchModal()"> Create Batch / Course</button>
           <button class="btn btn-2" onclick="aNav('a-payments')"> Manage Payments</button>
@@ -4913,7 +4921,7 @@ function renderAOverview(el) {
           const et = (db.get('tests') || []).filter(t => t.examId === e.id).length;
           const ep = (db.get('pdfs') || []).filter(p => pdfInExam(p, e.id)).length;
           return `<div class="list-item"><div class="li-icon" style="background:rgba(91,158,249,.1);font-size:1.1rem">${e.icon}</div>
-            <div class="li-info"><div class="li-name">${e.name}</div><div class="li-meta"> ${ev} -  ${ep} - -┼ô ${et}</div></div>
+            <div class="li-info"><div class="li-name">${e.name}</div><div class="li-meta"> ${ev} -  ${ep} - ✅ ${et}</div></div>
           </div>`;
         }).join('')}
       </div>
@@ -4939,7 +4947,7 @@ function renderABanners(el) {
             <div style="font-weight:800;font-size:.92rem">${b.title || 'Untitled banner'}</div>
             <div style="font-size:.74rem;color:var(--t2);margin-top:.15rem">${b.subtitle || ''}</div>
             <div style="font-size:.68rem;color:var(--t3);margin-top:.35rem">Order: ${b.order ?? i + 1}${b.link ? ' -  ' + b.link : ''}</div>
-            <div style="margin-top:.4rem">${b.active !== false ? '<span class="tag tag-green">-ö-Å Active</span>' : '<span class="tag tag-red">X Hidden</span>'}</div>
+            <div style="margin-top:.4rem">${b.active !== false ? '<span class="tag tag-green">• Active</span>' : '<span class="tag tag-red">X Hidden</span>'}</div>
           </div>
           <div style="display:flex;gap:.35rem;flex-wrap:wrap">
             <button class="btn btn-g btn-xs" onclick="toggleBannerActive('${b.id}')">${b.active !== false ? 'Hide' : 'Show'}</button>
@@ -5077,7 +5085,7 @@ function renderAStudents(el) {
   };
 
   el.innerHTML = `
-    <div class="dash-hd"><div class="dash-title">Registered Students</div><div class="dash-sub">${real.length} real student${real.length===1?'':'s'} -╖ ${demos.length} demo lead${demos.length===1?'':'s'}</div></div>
+    <div class="dash-hd"><div class="dash-title">Registered Students</div><div class="dash-sub">${real.length} real student${real.length===1?'':'s'} | ${demos.length} demo lead${demos.length===1?'':'s'}</div></div>
     <div class="card">
       <div class="card-t">Registered Students</div>
       <div style="overflow-x:auto">
@@ -5204,11 +5212,11 @@ function renderAVideos(el) {
                 <td>${i + 1}</td>
                 <td><strong>${v.title}</strong></td>
                 <td><span class="tag tag-blue">${v.examId}</span></td>
-                <td>${v.subject || '-'}${v.subSubject ? ' -║ ' + v.subSubject : ''}</td>
+                <td>${v.subject || '-'}${v.subSubject ? ' › ' + v.subSubject : ''}</td>
                 <td>${v.batch || '-'}</td>
                 <td>${v.duration || '-'}</td>
                 <td><span class="tag ${v.isYoutube ? 'tag-red' : 'tag-green'}">${v.isYoutube ? 'YouTube' : 'Upload'}</span></td>
-                <td>${v.isPaid ? '<span class="tag tag-gold">-¡- Paid</span>' : '<span class="tag tag-green">Free</span>'}</td>
+                <td>${v.isPaid ? '<span class="tag tag-gold"> Paid</span>' : '<span class="tag tag-green">Free</span>'}</td>
                 <td>
                   ${v.url ? `<button class="btn btn-green btn-xs" onclick="previewVid('${v.id}')">Preview</button>` : ''}
                   <button class="btn btn-danger btn-xs" onclick="deleteVideo('${v.id}')">Delete</button>
@@ -5385,7 +5393,7 @@ function renderAPDFs(el) {
               <td><span class="tag tag-blue">${p.examId}</span></td>
               <td>${p.subject || '-'}</td>
               <td><span class="tag tag-purple">${p.category || 'Notes'}</span></td>
-              <td>${p.isPaid ? '<span class="tag tag-gold">-¡- Paid</span>' : '<span class="tag tag-green">Free</span>'}
+              <td>${p.isPaid ? '<span class="tag tag-gold"> Paid</span>' : '<span class="tag tag-green">Free</span>'}
                 ${pdfCourseIds(p).length ? `<div style="margin-top:.25rem"><span class="tag tag-blue" title="${esc(pdfCourseNames(p).join(', '))}"> ${pdfCourseIds(p).length} course${pdfCourseIds(p).length > 1 ? 's' : ''}</span> <span style="font-size:.64rem;color:var(--t3)">${esc(pdfCourseNames(p).slice(0, 2).join(', '))}${pdfCourseIds(p).length > 2 ? '' : ''}</span></div>` : '<div style="font-size:.62rem;color:var(--t3);margin-top:.25rem">All students</div>'}</td>
               <td>${p.pages || '-'}</td>
               <td>${(p.storageId || p.url) ? (p.link ? ' File +  Link' : ' Saved File') : (p.link ? ' Link' : '-')}</td>
@@ -5523,7 +5531,7 @@ function renderATests(el) {
   const tests = db.get('tests') || [];
   const mcqs = db.get('mcqs') || [];
   el.innerHTML = `
-    <div class="dash-hd"><div class="dash-title">-┼ô Test Series</div><div class="dash-sub">${tests.length} tests created</div></div>
+    <div class="dash-hd"><div class="dash-title">✅ Test Series</div><div class="dash-sub">${tests.length} tests created</div></div>
     <div style="margin-bottom:1rem">
       <button class="btn btn-p" onclick="openCreateTestModal()">+ Create Test</button>
       <button class="btn btn-g" onclick="openChapModal()"> Manage Sections &amp; Chapters</button>
@@ -5537,11 +5545,11 @@ function renderATests(el) {
           <div class="tc-meta">
             <span><span class="tag tag-blue">${t.examId}</span></span>
             <span class="tag tag-purple">${{ full: 'Full-length', subject: 'Subject-wise', sectional: 'Sectional' }[testKind(t)]}</span>
-            ${t.subject ? `<span>${esc(t.subject)}${t.section ? ' -║ ' + esc(t.section) : ''}${t.chapter ? ' -║ ' + esc(t.chapter) : ''}</span>` : ''}
-            <span>-Å-▒ ${t.duration}min</span>
-            <span>-£ ${qs.length}${t.totalQuestions ? ` / ${t.totalQuestions}` : ''}Q</span>
+            ${t.subject ? `<span>${esc(t.subject)}${t.section ? ' › ' + esc(t.section) : ''}${t.chapter ? ' › ' + esc(t.chapter) : ''}</span>` : ''}
+            <span>⏱ ${t.duration}min</span>
+            <span> ${qs.length}${t.totalQuestions ? ` / ${t.totalQuestions}` : ''}Q</span>
             <span class="tag tag-${t.difficulty === 'Easy' ? 'green' : t.difficulty === 'Hard' ? 'red' : 'blue'}">${t.difficulty}</span>
-            ${t.isPaid ? '<span class="tag tag-gold">-¡- Paid</span>' : '<span class="tag tag-green">Free</span>'}
+            ${t.isPaid ? '<span class="tag tag-gold"> Paid</span>' : '<span class="tag tag-green">Free</span>'}
           </div>
           <div class="btn-row" style="margin-top:.5rem">
             <button class="btn btn-g btn-xs" onclick="openAddMcqForTest('${t.id}')">+ Add MCQ</button>
@@ -5708,7 +5716,7 @@ function renderAMCQ(el) {
   const chapterName = (sid, secId, chId) => { const sec = getSections(examId, sid).find(s => s.id === secId); const ch = sec && (sec.chapters || []).find(c => c.id === chId); return ch ? ch.name : (chId || ''); };
 
   el.innerHTML = `
-    <div class="dash-hd"><div class="dash-title">-£ MCQ Bank</div><div class="dash-sub">${mcqs.length} question${mcqs.length === 1 ? '' : 's'} for ${exam ? esc(exam.name) : 'this exam'}</div></div>
+    <div class="dash-hd"><div class="dash-title">📝 MCQ Bank</div><div class="dash-sub">${mcqs.length} question${mcqs.length === 1 ? '' : 's'} for ${exam ? esc(exam.name) : 'this exam'}</div></div>
     <div style="margin-bottom:1rem;display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end">
       <div class="f" style="margin:0;min-width:220px"><label>Exam</label>
         <select onchange="APP.mcqExam=this.value;renderAMCQ(document.getElementById('adminMain'))">${exams.map(e => `<option value="${e.id}" ${e.id===examId?'selected':''}>${e.icon || ''} ${esc(e.name)}</option>`).join('')}</select>
@@ -5723,7 +5731,7 @@ function renderAMCQ(el) {
         <div class="card">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem">
             <div style="flex:1">
-              <div style="font-size:.68rem;color:var(--blue);font-weight:700;margin-bottom:.3rem">#${i + 1} - ${esc(parts.join(' - ') || 'General')} ${q.isPaid ? '<span class="tag tag-gold" style="font-size:.58rem">-¡- Paid</span>' : '<span class="tag tag-green" style="font-size:.58rem">Free</span>'}</div>
+              <div style="font-size:.68rem;color:var(--blue);font-weight:700;margin-bottom:.3rem">#${i + 1} - ${esc(parts.join(' - ') || 'General')} ${q.isPaid ? '<span class="tag tag-gold" style="font-size:.58rem">Paid</span>' : '<span class="tag tag-green" style="font-size:.58rem">Free</span>'}</div>
               <div style="font-size:.9rem;font-weight:600;margin-bottom:.55rem;line-height:1.5">${esc(q.question)}</div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:.3rem;margin-bottom:.5rem">
                 ${(q.options || []).map((o, oi) => `<div style="font-size:.76rem;padding:.3rem .55rem;border-radius:6px;background:${oi === q.correct ? 'rgba(52,211,153,.12)' : 'var(--s2)'};border:1px solid ${oi === q.correct ? 'rgba(52,211,153,.3)' : 'var(--b1)'};">${'ABCD'[oi]}. ${esc(o)}${oi === q.correct ? ' Done' : ''}</div>`).join('')}
@@ -6103,7 +6111,7 @@ function renderASettings(el) {
     </div>
 
     <div class="card" style="margin-top:1rem">
-      <div class="card-t">-┼í-á Danger Zone</div>
+      <div class="card-t"> Danger Zone</div>
       <div id="dangerZoneLocked">
         <div style="font-size:.8rem;color:var(--t2);margin-bottom:.75rem;line-height:1.6">This area is locked. Enter the admin password to unlock dangerous actions.</div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:flex-end">
@@ -6489,7 +6497,7 @@ function openCoursePayModal(courseId) {
   const enrolled = isEnrolled(c.id);
   const btn = document.getElementById('cpSubmitBtn');
   btn.disabled = pending || enrolled;
-  btn.textContent = enrolled ? '-┼ô Already enrolled' : pending ? '-Å-│ Request pending approval' : " I've Paid - Request Course Access";
+  btn.textContent = enrolled ? '✅ Already enrolled' : pending ? '⏳ Request pending approval' : " I've Paid - Request Course Access";
   document.getElementById('cpPendingNote').textContent = enrolled
     ? 'This course is already unlocked for your account.'
     : pending
@@ -6648,7 +6656,7 @@ async function playOfflineVideo(vidId) {
     const vids = db.get('videos') || [];
     const v = vids.find(x => x.id === vidId) || {};
     document.getElementById('vidTitle').textContent = v.title || 'Offline Video';
-    document.getElementById('vidDesc').textContent = ' Playing from offline storage';
+    document.getElementById('vidDesc').textContent = 'Playing from offline storage';
     const bigVid = document.getElementById('bigVid');
     bigVid.pause(); bigVid.removeAttribute('src'); bigVid.style.display = 'none';
     const box = document.getElementById('bigYt');
@@ -6678,9 +6686,9 @@ function renderSDownloads(el) {
     <div class="dash-hd"><div class="dash-title"> My Downloads</div><div class="dash-sub">${pdfRows.length} PDFs - ${vidRows.length} videos - only you can see this list</div></div>
     ${!mine.length ? `<div style="text-align:center;padding:3rem;color:var(--t3)">
       <div style="font-size:3rem;margin-bottom:1rem"></div>
-      <p>Nothing downloaded yet.<br>Open Study Notes and tap -┼ôDownload PDF-, or save an uploaded video - it will be listed here.</p>
+      <p>Nothing downloaded yet.<br>Open Study Notes and tap ✅Download PDF-, or save an uploaded video - it will be listed here.</p>
     </div>` : `
-    ${pdfRows.length ? `<div class="sb-lbl" style="margin:.4rem 0 .6rem">PDFs &amp; notes</div>
+    ${pdfRows.length ? `<div class="sb-lbl" style="margin:.4rem 0 .6rem">PDFs and notes</div>
     <div style="display:flex;flex-direction:column;gap:.65rem;margin-bottom:1.2rem">
       ${pdfRows.map(d => {
         const live = pdfsAll.find(x => x.id === d.id);
@@ -6694,7 +6702,7 @@ function renderSDownloads(el) {
       ${vidRows.map(d => {
         const v = vidsAll.find(x => x.id === d.id) || {};
         return row('', d.title, `${esc(d.subject || '')} - ${esc(v.duration || '?')} - saved ${when(d.savedAt)}`,
-          `<button class="btn btn-green btn-sm" onclick="playOfflineVideo('${esc(d.id)}')">Play Play</button><button class="btn btn-danger btn-sm" onclick="removeOfflineVideo('${esc(d.id)}')">Delete</button>`);
+          `<button class="btn btn-green btn-sm" onclick="playOfflineVideo('${esc(d.id)}')">Play</button><button class="btn btn-danger btn-sm" onclick="removeOfflineVideo('${esc(d.id)}')">Delete</button>`);
       }).join('')}
     </div>` : ''}`}`;
 }
@@ -6829,7 +6837,7 @@ function renderAPayments(el) {
     </div>
 
     <div class="card">
-      <div class="card-t">-┼ô Approved Course Access</div>
+      <div class="card-t">✅ Approved Course Access</div>
       <div style="overflow-x:auto">
         <table class="admin-table">
           <thead><tr><th>#</th><th>Student</th><th>Email</th><th>Course</th><th>Exam</th><th>Access</th></tr></thead>
@@ -6941,7 +6949,7 @@ function renderAssignCourses() {
     const list = all[ex.id] || [];
     if (!list.length) return '';
     return `<div style="margin-top:1rem">
-      <div style="font-size:.7rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--t3)">${ex.icon || ''} ${esc(ex.name)}${ex.id === st.exam ? ' - student-ä-s target exam' : ''}</div>
+      <div style="font-size:.7rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--t3)">${ex.icon || ''} ${esc(ex.name)}${ex.id === st.exam ? " - student's target exam" : ''}</div>
       ${list.map(c => {
         const subs = getBatchSubjects(c);
         const isOn = enrolled.has(c.id);
@@ -6953,7 +6961,7 @@ function renderAssignCourses() {
           <div>
             <div class="ac-name"> ${esc(c.name)}
               ${isOn ? '<span class="tag tag-green">Done Unlocked</span>' : ''}
-              ${!isOn && requested.has(c.id) ? '<span class="tag tag-gold">-Å-│ Student requested</span>' : ''}
+              ${!isOn && requested.has(c.id) ? '<span class="tag tag-gold">⏳ Student requested</span>' : ''}
               ${!isOn && offer !== undefined ? `<span class="tag tag-blue"> Offered Rs.${esc(offer)}</span>` : ''}
             </div>
             <div class="ac-meta">List price ${c.price ? 'Rs.' + esc(c.price) : 'not set'} -  ${vc} videos -  ${pc} notes - ${subs.length} subject${subs.length === 1 ? '' : 's'}</div>
@@ -7081,7 +7089,7 @@ function renderSCurrentAffairs(el) {
           <div class="ca-top"><span class="ca-period">${meta.icon} ${meta.label}</span><span class="ca-date">${caDateLabel(e)}</span></div>
           <div class="ca-title"> ${esc(e.title)}</div>
           ${e.summary ? `<div class="ca-summary">${esc(e.summary)}</div>` : ''}
-          <div style="margin:.5rem 0"><span class="tag tag-gold">-¡- Paid</span></div>
+          <div style="margin:.5rem 0"><span class="tag tag-gold"> Paid</span></div>
           <div style="font-size:.74rem;color:var(--t2);line-height:1.6;margin-bottom:.5rem">Included in courses that have Current Affairs access.</div>
           <button class="btn btn-p btn-sm" onclick="caLockedToast()"> See courses</button>
         </div>`;
@@ -7094,7 +7102,7 @@ function renderSCurrentAffairs(el) {
           ${e.summary ? `<div class="ca-summary">${e.summary}</div>` : ''}
           ${e.content ? `
             <div class="ca-content" id="ca-body-${e.id}" style="display:none">${e.content}</div>
-            <button class="btn btn-g btn-sm ca-link" onclick="toggleCaContent('${e.id}',this)">Read more -á-£</button>` : ''}
+            <button class="btn btn-g btn-sm ca-link" onclick="toggleCaContent('${e.id}',this)">Read more </button>` : ''}
           ${e.storageId ? `<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.35rem">
             <button class="btn btn-p btn-sm ca-link" onclick="openCAPDF('${e.id}')"> View PDF</button>
             <button class="btn btn-g btn-sm ca-link" onclick="downloadCAPDF('${e.id}')">Download PDF</button>
@@ -7122,7 +7130,7 @@ function toggleCaContent(id, btn) {
   if (!el) return;
   const open = el.style.display !== 'none';
   el.style.display = open ? 'none' : 'block';
-  btn.textContent = open ? 'Read more -á-£' : 'Show less -á-ÿ';
+  btn.textContent = open ? 'Read more ' : 'Show less ▲';
 }
 
 function renderACurrentAffairs(el) {
@@ -7143,7 +7151,7 @@ function renderACurrentAffairs(el) {
               const caNames = caIds.map(id => { const c = courseById(id); return c ? c.name : ''; }).filter(Boolean);
               return `<tr>
                 <td>${i + 1}</td>
-                <td><strong>${esc(e.title)}</strong> ${e.isPaid ? '<span class="tag tag-gold">-¡- Paid' + (caIds.length ? ' - ' + caIds.length + ' course' + (caIds.length > 1 ? 's' : '') : '') + '</span>' : '<span class="tag tag-green">Free</span>'}${e.storageId ? ' <span class="tag tag-green"> PDF File</span>' : ''}${e.url ? ' <span class="tag tag-blue"> Link</span>' : ''}${caNames.length ? `<div style="font-size:.64rem;color:var(--t3);margin-top:.2rem">${esc(caNames.slice(0, 2).join(', '))}${caNames.length > 2 ? '' : ''}</div>` : ''}</td>
+                <td><strong>${esc(e.title)}</strong> ${e.isPaid ? '<span class="tag tag-gold"> Paid' + (caIds.length ? ' - ' + caIds.length + ' course' + (caIds.length > 1 ? 's' : '') : '') + '</span>' : '<span class="tag tag-green">Free</span>'}${e.storageId ? ' <span class="tag tag-green"> PDF File</span>' : ''}${e.url ? ' <span class="tag tag-blue"> Link</span>' : ''}${caNames.length ? `<div style="font-size:.64rem;color:var(--t3);margin-top:.2rem">${esc(caNames.slice(0, 2).join(', '))}${caNames.length > 2 ? '' : ''}</div>` : ''}</td>
                 <td><span class="tag tag-purple">${meta.icon} ${meta.label}</span></td>
                 <td>${caDateLabel(e)}</td>
                 <td>${[e.month, e.year].filter(Boolean).join(' ') || '-'}</td>
@@ -7381,7 +7389,7 @@ function doInstall() {
     // Manual install instructions
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
     if (isIOS) {
-      alert('To install on iPhone/iPad:\n1. Tap the Share button (-ô-í-á-ÿ)\n2. Scroll down and tap "Add to Home Screen"\n3. Tap "Add"');
+      alert('To install on iPhone/iPad:\n1. Tap the Share button (Share)\n2. Scroll down and tap "Add to Home Screen"\n3. Tap "Add"');
     } else {
       alert('To install:\n1. Open this page in Chrome\n2. Tap the menu (three dots) or address bar\n3. Tap "Install app" or "Add to Home Screen"');
     }
@@ -7491,14 +7499,14 @@ function updateCloudBadge() {
   if (!el) return;
   const ok = CLOUD.online;
   el.classList.toggle('off', !ok);
-  el.textContent = ok ? '-╦£-ü Synced to all devices' : '-┼í-á Not saved to cloud';
+  el.textContent = ok ? '✅ Synced to all devices' : '⚠️ Not saved to cloud';
   el.title = ok
     ? 'Your changes are saved to the cloud, so every device will show them. Click to re-check.'
     : 'Cloud is unreachable: changes are only on this device. Click to re-check.';
 }
 document.getElementById('cloudBadge').addEventListener('click', async () => {
   const el = document.getElementById('cloudBadge');
-  el.textContent = '-╦£-ü Checking...';
+  el.textContent = '⏳ Checking...';
   if (await CLOUD.ping()) CLOUD.flush();
   updateCloudBadge();
 });
