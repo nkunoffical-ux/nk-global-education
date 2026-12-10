@@ -4888,8 +4888,8 @@ function renderAOverview(el) {
     <div class="dash-hd"><div class="dash-title"> Admin Overview</div><div class="dash-sub">NK Global Education - Platform Dashboard</div></div>
     <div class="g4c" style="margin-bottom:1.1rem">
       <div class="sc"><div class="sc-v" style="color:var(--blue)">${ss}</div><div class="sc-l"> Registered Students</div></div>
-      <div class="sc"><div class="sc-v" style="color:var(--purple)">${vs}</div><div class="sc-l">≡ƒÄÑ Videos Uploaded</div></div>
-      <div class="sc"><div class="sc-v" style="color:var(--green)">${ps}</div><div class="sc-l">≡ƒôä PDFs Uploaded</div></div>
+      <div class="sc"><div class="sc-v" style="color:var(--purple)">${vs}</div><div class="sc-l">Videos Uploaded</div></div>
+      <div class="sc"><div class="sc-v" style="color:var(--green)">${ps}</div><div class="sc-l">PDFs Uploaded</div></div>
       <div class="sc"><div class="sc-v" style="color:var(--gold)">${qs}</div><div class="sc-l">-£ MCQ Questions</div></div>
     </div>
     <div class="g2c">
@@ -5371,7 +5371,7 @@ function toggleAllPdfCourses(checked) {
 function renderAPDFs(el) {
   const pdfs = db.get('pdfs') || [];
   el.innerHTML = `
-    <div class="dash-hd"><div class="dash-title">≡ƒôä PDFs & Study Notes</div><div class="dash-sub">${pdfs.length} documents uploaded</div></div>
+    <div class="dash-hd"><div class="dash-title">PDFs & Study Notes</div><div class="dash-sub">${pdfs.length} documents uploaded</div></div>
     <div style="margin-bottom:1rem">
       <button class="btn btn-p" onclick="openPdfModal()">+ Upload PDF</button>
     </div>
