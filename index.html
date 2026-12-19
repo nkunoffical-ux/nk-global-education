@@ -810,6 +810,9 @@ body{background:var(--bg);color:var(--t1)}
 .nkp-menu button{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;font:inherit;font-size:.82rem;padding:.42rem .7rem;border-radius:8px;cursor:pointer}
 .nkp-menu button:hover{background:rgba(255,255,255,.14)}
 .nkp-menu button.on{background:#2563eb;font-weight:700}
+.nkp-cc{font-size:.72rem;font-weight:800}
+.nkp-b.on{background:rgba(37,99,235,.9)}
+@media(max-width:640px){.nkp-cc{font-size:.6rem;padding:0 .15rem}}
 .nkp-err{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;padding:1.2rem;text-align:center;background:#0f2942;font-size:.85rem;line-height:1.6}
 .nkp.err .nkp-err{display:flex}
 @media(max-width:640px){.nkp-vol{display:none}.nkp-t{margin:0 .15rem;font-size:.68rem}.nkp-b{min-width:30px}}
@@ -3815,6 +3818,7 @@ const NKP = {
           <input class="nkp-vol" type="range" min="0" max="100" value="100" aria-label="Volume">
           <span class="nkp-t">0:00 / 0:00</span>
           <span class="nkp-sp"></span>
+          <button class="nkp-b nkp-cc" data-a="cc" title="Show or hide captions">CC Off</button>
           <button class="nkp-b nkp-quality" data-a="quality" title="Video quality">HD Auto</button>
           <button class="nkp-b nkp-rate" data-a="rate" title="Playback speed">1x</button>
           <button class="nkp-b" data-a="full" title="Fullscreen">⛶ Fullscreen</button>
@@ -3825,7 +3829,8 @@ const NKP = {
     const seek = $('.nkp-seek'), vol = $('.nkp-vol'), tEl = $('.nkp-t'), menu = $('.nkp-menu');
     const qMenu = root.querySelector('.nkp-menu[data-menu="quality"]');
     const qBtn = $('.nkp-quality');
-    let a = null, dragging = false, timer = null, idleT = null, rate = 1, dead = false, qLabel = 'Auto';
+    let a = null, dragging = false, timer = null, idleT = null, rate = 1, dead = false, qLabel = 'auto', wantQ = 'auto', qRetry = 0, qTimer = null, ccOn = false, pendingSeek = 0, ytMode = !!src.yt, P = null, bootYt = null;
+    const vqFor = q => ({ highres:'hd1080', hd1080:'hd1080', hd720:'hd720', large:'480p', medium:'360p', small:'240p', tiny:'144p' }[q] || '');
 
     const fail = msg => { root.classList.remove('loading'); root.classList.add('err'); $('.nkp-errmsg').innerHTML = msg; };
     const flash = (cls, text) => { const f = $('.nkp-flash.' + cls); f.textContent = text; f.classList.add('on'); clearTimeout(f._t); f._t = setTimeout(() => f.classList.remove('on'), 650); };
@@ -3846,26 +3851,62 @@ const NKP = {
       if (f) f.call(root);
     };
     const qualityLabels = { tiny:'144p', small:'240p', medium:'360p', large:'480p', hd720:'720p', hd1080:'1080p', highres:'High', auto:'Auto' };
+    const Q_ORDER = ['highres', 'hd1080', 'hd720', 'large', 'medium', 'small', 'tiny'];
+    const applyWantQ = () => {
+      if (!a || !a.quality || !ytMode || wantQ === 'auto') return;
+      let avail = [];
+      try { avail = P && P.getAvailableQualityLevels ? (P.getAvailableQualityLevels() || []) : []; } catch (e) {}
+      let target = wantQ;
+      if (avail.length && avail.indexOf(target) < 0) {
+        target = Q_ORDER.find(q => avail.indexOf(q) >= 0) || avail[0];
+        if (target !== wantQ) flash('c', (qualityLabels[wantQ] || wantQ) + ' unavailable - using ' + (qualityLabels[target] || target));
+      }
+      try { a.quality(target); } catch (e) {}
+      let actual = '';
+      try { actual = P && P.getPlaybackQuality ? P.getPlaybackQuality() : ''; } catch (e) {}
+      if (actual && actual !== target && qRetry < 8) { qRetry++; clearTimeout(qTimer); qTimer = setTimeout(applyWantQ, 900); }
+    };
     const setQuality = q => {
-      qLabel = q || 'auto';
-      if (a && a.quality) { try { a.quality(qLabel); } catch (e) {} }
+      qLabel = q || 'auto'; wantQ = qLabel; qRetry = 0; clearTimeout(qTimer);
       if (qBtn) qBtn.textContent = qualityLabels[qLabel] || qLabel;
       if (qMenu) qMenu.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.q === qLabel));
       if (qLabel !== 'auto') flash('c', (qualityLabels[qLabel] || qLabel) + ' quality');
+      if (ytMode && bootYt) { const t = cur(); bootYt(t); return; }
+      applyWantQ();
     };
     const refreshQualityMenu = (levels) => {
       if (!qMenu) return;
+      if (!ytMode) { qMenu.innerHTML = ''; if (qBtn) qBtn.style.display = 'none'; return; }
       const list = Array.isArray(levels) ? levels.slice() : [];
-      const opts = ['auto'].concat(list.filter(x => x && x !== 'auto'));
-      qMenu.innerHTML = opts.map(q => `<button data-q="${q}" class="${q===qLabel?'on':''}">${qualityLabels[q] || q}</button>`).join('');
-      if (qBtn) qBtn.style.display = (opts.length > 1 || (a && a.getQuality)) ? '' : 'none';
+      const base = ['auto', 'hd1080', 'hd720', 'large', 'medium', 'small'];
+      const opts = base.concat(list.filter(x => x && base.indexOf(x) < 0));
+      qMenu.innerHTML = opts.map(q => `<button data-q="${q}" class="${q===wantQ?'on':''}">${qualityLabels[q] || q}</button>`).join('') +
+        `<button data-q="__yt" title="YouTube controls HD quality and captions">Open on YouTube (HD)</button>`;
+      if (qBtn) { qBtn.style.display = ''; qBtn.textContent = qualityLabels[wantQ] || wantQ; }
+    };
+    const setCC = on => {
+      ccOn = !!on;
+      const bt = $('.nkp-cc');
+      if (bt) { bt.textContent = ccOn ? 'CC On' : 'CC Off'; bt.classList.toggle('on', ccOn); }
+      if (a && a.captions) { try { a.captions(ccOn); } catch (e) {} }
+      else if (ytMode && typeof startPlayback === 'function') { pendingSeek = cur(); startPlayback(); }
+      flash('c', ccOn ? 'Captions on' : 'Captions off');
     };
     const awake = () => { root.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => root.classList.add('idle'), 2600); };
 
     menu.innerHTML = this.RATES.map(r => `<button data-r="${r}" class="${r === 1 ? 'on' : ''}">${r === 1 ? 'Normal' : r + 'x'}</button>`).join('');
     if (qMenu) qMenu.innerHTML = '<button data-q="auto" class="on">Auto</button>';
     menu.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setRate(+b.dataset.r); menu.classList.remove('open'); } });
-    if (qMenu) qMenu.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setQuality(b.dataset.q); qMenu.classList.remove('open'); } });
+    if (qMenu) qMenu.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      qMenu.classList.remove('open');
+      if (b.dataset.q === '__yt') {
+        const u = src.yt.id ? ('https://www.youtube.com/watch?v=' + encodeURIComponent(src.yt.id)) : ('https://www.youtube.com/playlist?list=' + encodeURIComponent(src.yt.list || ''));
+        window.open(u, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      setQuality(b.dataset.q);
+    });
 
     root.querySelector('.nkp-bar').addEventListener('click', e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
@@ -3876,6 +3917,7 @@ const NKP = {
       else if (act === 'mute') { a.isMuted() ? a.mute(false) : a.mute(true); }
       else if (act === 'rate') { if (qMenu) qMenu.classList.remove('open'); menu.classList.toggle('open'); }
       else if (act === 'quality') { menu.classList.remove('open'); if (qMenu) qMenu.classList.toggle('open'); }
+      else if (act === 'cc') setCC(!ccOn);
       else if (act === 'full') fullscreen();
     });
     seek.addEventListener('input', () => { dragging = true; tEl.textContent = this.fmt(seek.value / 1000 * dur()) + ' / ' + this.fmt(dur()); });
@@ -3915,24 +3957,26 @@ const NKP = {
       $('[data-a="mute"]').textContent = a.isMuted() ? '🔈 Unmute' : '🔇 Sound';
       if (!dragging) { seek.value = d ? Math.round(c / d * 1000) : 0; tEl.textContent = this.fmt(c) + ' / ' + this.fmt(d); }
     };
-    const destroy = () => { dead = true; clearInterval(timer); clearTimeout(idleT); try { a && a.destroy(); } catch (e) {} };
+    const destroy = () => { dead = true; clearInterval(timer); clearTimeout(idleT); clearTimeout(qTimer); try { a && a.destroy(); } catch (e) {} };
     root._nkpDestroy = destroy;
     timer = setInterval(refresh, 250);
-    const ready = adapter => { a = adapter; root.classList.remove('loading'); try { a.rate(rate); } catch (e) {} if (a && a.getQuality) { try { setQuality(a.getQuality() || 'auto'); } catch (e) {} } refresh(); awake(); };
+    const ready = adapter => { a = adapter; root.classList.remove('loading'); try { a.rate(rate); } catch (e) {} if (wantQ !== 'auto') applyWantQ(); refresh(); awake(); };
 
     if (src.src) {                       // an uploaded / direct video file
       const v = document.createElement('video');
-      v.playsInline = true; v.preload = 'metadata'; v.crossOrigin = v.crossOrigin || null; v.src = src.src; v.textTracks && Array.from(v.textTracks).forEach(t=>{ try{ t.mode='disabled'; }catch(e){} });
+      v.playsInline = true; v.preload = 'metadata'; v.crossOrigin = v.crossOrigin || null; v.src = src.src;
+      const ccBtn = $('.nkp-cc'); if (ccBtn) ccBtn.style.display = 'none';
       $('#' + id + '-m').replaceWith(v);
       v.addEventListener('error', () => fail('This video file could not be loaded.'));
       v.addEventListener('waiting', () => root.classList.add('loading'));
       v.addEventListener('playing', () => root.classList.remove('loading'));
-      v.addEventListener('loadedmetadata', () => { try { Array.from(v.textTracks||[]).forEach(t=>t.mode='disabled'); } catch(e){} });
+      v.addEventListener('loadedmetadata', () => { try { Array.from(v.textTracks||[]).forEach(t=>t.mode = ccOn ? 'showing' : 'disabled'); if (ccBtn) ccBtn.style.display = (v.textTracks && v.textTracks.length) ? '' : 'none'; } catch(e){} });
       refreshQualityMenu([]);
       ready({
         play: () => v.play(), pause: () => v.pause(), playing: () => !v.paused && !v.ended,
         seek: t => { v.currentTime = t; }, cur: () => v.currentTime, dur: () => v.duration,
         rate: r => { v.playbackRate = r; }, vol: n => { v.volume = n / 100; }, mute: m => { v.muted = !!m; }, isMuted: () => v.muted,
+        captions: on => { try { Array.from(v.textTracks||[]).forEach(t => { t.mode = on ? 'showing' : 'disabled'; }); } catch(e){} },
         destroy: () => { v.pause(); v.removeAttribute('src'); v.load(); },
       });
       return;
@@ -3952,17 +3996,19 @@ const NKP = {
       root.classList.add('loading');
       this.loadApi().then(() => {
         if (dead || !document.body.contains(root)) return;
-        let P = null, attempt = 0;
+        let attempt = 0, bootSeq = 0;
         const embedSrc = host => {
           const q = new URLSearchParams({ autoplay:'1', enablejsapi: '1', controls: '0', disablekb: '1', fs: '0', rel: '0', modestbranding: '1', iv_load_policy: '3', playsinline: '1', cc_load_policy: '0', hl: 'en', origin: location.origin, widget_referrer: location.href });
+          const vq = vqFor(wantQ); if (vq) q.set('vq', vq);
           if (yt.start) q.set('start', String(yt.start));
           if (yt.id) return `${host}/embed/${yt.id}?${q}`;
           q.set('listType', 'playlist'); q.set('list', yt.list);
           return `${host}/embed/videoseries?${q}`;
         };
-        const boot = () => {
+        const boot = resume => {
+          try { if (P && P.destroy) P.destroy(); } catch (e) {}
           const f = document.createElement('iframe');
-          f.id = id + '-f' + attempt;
+          f.id = id + '-f' + attempt + '-' + (++bootSeq);
           f.src = embedSrc(HOSTS[attempt % 2]);
           f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
           f.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
@@ -3979,20 +4025,26 @@ const NKP = {
                 rate: r => P.setPlaybackRate(r), vol: n => P.setVolume(n), mute: m => (m ? P.mute() : P.unMute()), isMuted: () => P.isMuted(),
                 quality: q => { try { if (q === 'auto') P.setPlaybackQuality('default'); else P.setPlaybackQuality(q); } catch (e) {} },
                 getQuality: () => { try { return P.getPlaybackQuality ? P.getPlaybackQuality() : 'auto'; } catch (e) { return 'auto'; } },
+                captions: on => { try { if (on) P.loadModule('captions'); else P.unloadModule('captions'); } catch (e) {} },
                 destroy: () => { try { P.destroy(); } catch (e) {} },
               });
+              try { if (ccOn) P.loadModule('captions'); else P.unloadModule('captions'); } catch (e) {}
+              const t = resume || pendingSeek || yt.start || 0;
+              if (t) { try { P.seekTo(t, true); } catch (e) {} }
+              pendingSeek = 0;
               try { P.playVideo(); } catch (e) {}
             },
-            onPlaybackQualityChange: e => { try { const q = (e && e.data) || (P.getPlaybackQuality && P.getPlaybackQuality()) || 'auto'; qLabel = q; if (qBtn) qBtn.textContent = qualityLabels[q] || q; if (qMenu) qMenu.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.q === q)); } catch (err) {} },
+            onPlaybackQualityChange: e => { try { if (wantQ === 'auto') { const q = (e && e.data) || (P.getPlaybackQuality && P.getPlaybackQuality()) || 'auto'; qLabel = q; if (qBtn) qBtn.textContent = qualityLabels[q] || q; if (qMenu) qMenu.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.q === q)); } } catch (err) {} },
             onStateChange: e => { root.classList.toggle('loading', e.data === 3); if (e.data === 1) { try { refreshQualityMenu(P.getAvailableQualityLevels ? P.getAvailableQualityLevels() : []); } catch (err) {} } },
             onError: e => {
               const c = e && e.data;
-              if (c === 153 && attempt < 1) { attempt++; a = null; try { P.destroy(); } catch (x) {} boot(); return; }
+              if (c === 153 && attempt < 1) { attempt++; a = null; boot(resume); return; }
               fail('This video is not available.');
             },
           }});
         };
-        boot();
+        bootYt = boot;
+        boot(yt.start || 0);
       }).catch(() => fail('This video is not available.'));
     };
     const firstPlay = (ev) => { if (ev) { ev.preventDefault(); ev.stopPropagation(); } startPlayback(); };
