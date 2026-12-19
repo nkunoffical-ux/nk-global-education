@@ -461,6 +461,28 @@ iframe.pdf-frame{flex:1;border:none;background:white}
 .day-c.today{border-color:var(--blue);background:rgba(59,130,246,.14);color:var(--blue)}
 .day-c.done{background:rgba(52,211,153,.14);border-color:var(--green);color:var(--green)}
 
+/* STUDY STOPWATCH (Study Plan only) */
+.sw-wrap{display:flex;flex-direction:column;align-items:center;gap:.8rem;padding:.4rem 0 .3rem}
+.sw-clock{font-size:2.8rem;font-weight:900;letter-spacing:3px;font-variant-numeric:tabular-nums;color:var(--blue);line-height:1}
+.sw-ctrls,.sw-save{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center;align-items:center}
+.sw-ctrls .btn{min-width:84px}
+.sw-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:.5rem;align-items:end;min-height:118px}
+.sw-day{display:flex;flex-direction:column;align-items:center;gap:.25rem;min-width:0}
+.sw-barwrap{width:100%;height:80px;display:flex;align-items:flex-end;background:var(--s2);border:1px solid var(--b1);border-radius:6px;overflow:hidden}
+.sw-bar{width:100%;background:var(--purple);border-radius:5px 5px 0 0;transition:height .3s}
+.sw-bar.today{background:var(--blue)}
+.sw-dl{font-size:.6rem;color:var(--t3);font-weight:700}
+.sw-dv{font-size:.6rem;color:var(--t2);white-space:nowrap}
+.sw-chart-wrap{display:flex;align-items:center;gap:1.4rem;flex-wrap:wrap}
+.sw-chart-box{width:180px;height:180px;position:relative;flex:0 0 180px}
+.sw-legend{flex:1;min-width:190px;display:flex;flex-direction:column;gap:.45rem}
+.sw-lg-row{display:flex;align-items:center;gap:.5rem;font-size:.78rem}
+.sw-dot{width:10px;height:10px;border-radius:50%;flex:0 0 10px}
+.sw-lg-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sw-lg-val{font-weight:700;white-space:nowrap}
+.sw-lg-pct{color:var(--t3);width:38px;text-align:right}
+@media (max-width:600px){.sw-clock{font-size:2.1rem}.sw-bars{gap:.28rem}.sw-dv{font-size:.52rem}.sw-chart-box{width:150px;height:150px;flex-basis:150px}}
+
 /* ADMIN */
 .admin-nav{position:sticky;top:0;z-index:200;display:flex;align-items:center;gap:1rem;padding:.75rem 2rem;background:rgba(6,6,18,.95);backdrop-filter:blur(24px);border-bottom:1px solid rgba(248,113,113,.2)}
 .admin-badge{background:var(--grad2);border-radius:8px;padding:.3rem .9rem;font-size:.75rem;font-weight:800;color:white}
@@ -1427,8 +1449,8 @@ body{background:var(--bg);color:var(--t1)}
         <button class="sb-item" id="sbi-s-courses" onclick="sNav('s-courses')"><span class="si"></span>Your Course</button>
         <button class="sb-item" id="sbi-s-currentaffairs" onclick="sNav('s-currentaffairs')"><span class="si"></span>Current Affairs</button>
         <button class="sb-item" id="sbi-s-tests" onclick="sNav('s-tests')"><span class="si">Test</span>Test Series<span class="sb-badge" id="newTestBadge">0</span></button>
-        <button class="sb-item" id="sbi-s-analytics" onclick="sNav('s-analytics')"><span class="si"></span>Analytics</button>
-        <button class="sb-item" id="sbi-s-plan" onclick="sNav('s-plan')"><span class="si"></span>Study Plan</button>
+        <button class="sb-item" id="sbi-s-analytics" onclick="sNav('s-analytics')"><span class="si"></span>Test Analytics</button>
+        <button class="sb-item" id="sbi-s-plan" onclick="sNav('s-plan')"><span class="si"></span>Study Plan and Analytics</button>
         <button class="sb-item" id="sbi-s-leaderboard" onclick="sNav('s-leaderboard')"><span class="si"></span>Leaderboard</button>
         <button class="sb-item" id="sbi-s-downloads" onclick="sNav('s-downloads')"><span class="si"></span>My Downloads</button>
       </div>
@@ -4580,7 +4602,7 @@ function renderSAnalytics(el, exam) {
   const subjects = (db.get('subjects') || DEFAULT_SUBJECTS)[exam.id] || [];
 
   el.innerHTML = `
-    <div class="dash-hd"><div class="dash-title"> My Analytics</div><div class="dash-sub">Performance overview for ${exam.name}</div></div>
+    <div class="dash-hd"><div class="dash-title"> Test Analytics</div><div class="dash-sub">Performance overview for ${exam.name}</div></div>
     <div class="g4c" style="margin-bottom:1.1rem">
       <div class="sc"><div class="sc-v" style="color:var(--blue)">${results.length}</div><div class="sc-l">Tests Attempted</div></div>
       <div class="sc"><div class="sc-v" style="color:var(--purple)">${avg}%</div><div class="sc-l">Average Score</div></div>
@@ -4667,6 +4689,7 @@ function renderSPlan(el, exam) {
         ${days.map((d, i) => `<div class="day-c ${i + 1 === today ? 'today' : i + 1 < today ? 'done' : ''}"><div class="dc-d">${d}</div><div>${i + 1 < today ? 'Done' : i + 1 === today ? 'Play' : '○'}</div></div>`).join('')}
       </div>
     </div>
+    ${swCardHtml()}
     <div class="card">
       <div class="card-t" style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap">
         <span>My Targets</span>
@@ -4683,6 +4706,194 @@ function renderSPlan(el, exam) {
         <button class="btn btn-danger btn-xs" onclick="deleteStudyTarget('${t.id}')">X</button>
       </div>`).join('') : `<div style="color:var(--t3);font-size:.85rem;padding:1.5rem;text-align:center">No targets yet. Click <strong>+ Add Target</strong> to plan your own study goals.</div>`}
     </div>`;
+  swDrawChart();
+}
+
+// - STUDY STOPWATCH (Study Plan only) -
+// Sessions are kept under their own storage key, separate from studyPlans and
+// from cloud sync, so nothing already saved in the app is changed.
+const SW_KEY = 'nkge3_studyStopwatchLogs';
+const SW = { running: false, start: 0, elapsed: 0, timer: null, subject: '' };
+const SW_COLORS = ['#5b9ef9', '#34d399', '#fbbf24', '#9b72f7', '#f87171', '#22d3ee', '#f472b6', '#a3e635'];
+let swCharts = {};
+// Compact records keep storage tiny: s = subject, d = date, m = milliseconds.
+// The older format (subject / at / ms) is still read so nothing is lost.
+function swLogSubject(l) { return String(l.s != null ? l.s : (l.subject != null ? l.subject : 'Study') || 'Study'); }
+function swLogMs(l) { const n = Number(l.m != null ? l.m : l.ms); return isFinite(n) && n > 0 ? n : 0; }
+function swLogDay(l) { return l.d || swDateKey(l.at || Date.now()); }
+function swSubjectTotals(logs) {
+  const map = {};
+  logs.forEach(l => { const k = swLogSubject(l); map[k] = (map[k] || 0) + swLogMs(l); });
+  return Object.entries(map).filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]);
+}
+function getStopwatchLogs() {
+  if (!APP.user) return [];
+  try { const all = JSON.parse(localStorage.getItem(SW_KEY) || '{}'); return Array.isArray(all[APP.user.id]) ? all[APP.user.id] : []; }
+  catch (e) { return []; }
+}
+function saveStopwatchLogs(list) {
+  if (!APP.user) return;
+  try {
+    const all = JSON.parse(localStorage.getItem(SW_KEY) || '{}');
+    all[APP.user.id] = list;
+    localStorage.setItem(SW_KEY, JSON.stringify(all));
+  } catch (e) { toast('Could not save study time on this device', 'error'); }
+}
+function swClock(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+  return [h, m, ss].map(n => String(n).padStart(2, '0')).join(':');
+}
+function swDur(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  if (s < 60) return s + ' sec';
+  const m = Math.floor(s / 60), h = Math.floor(m / 60);
+  return h ? (h + 'h ' + (m % 60) + 'm') : (m + ' min');
+}
+function swDateKey(ts) {
+  const d = new Date(ts);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function swStats(logs) {
+  const now = new Date();
+  const todayKey = swDateKey(now.getTime());
+  const dow = now.getDay() || 7;
+  const monday = new Date(now); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - dow + 1);
+  const mondayKey = swDateKey(monday.getTime());
+  const monthKey = todayKey.slice(0, 7);
+  const st = { todayMs: 0, todayN: 0, weekMs: 0, weekN: 0, monthMs: 0, monthN: 0, days: [] };
+  logs.forEach(l => {
+    const k = swLogDay(l), m = swLogMs(l);
+    if (k === todayKey) { st.todayMs += m; st.todayN++; }
+    if (k >= mondayKey) { st.weekMs += m; st.weekN++; }
+    if (k.slice(0, 7) === monthKey) { st.monthMs += m; st.monthN++; }
+  });
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i);
+    const k = swDateKey(d.getTime());
+    let ms = 0; logs.forEach(l => { if (swLogDay(l) === k) ms += swLogMs(l); });
+    st.days.push({ label: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()], key: k, ms, isToday: i === 0 });
+  }
+  return st;
+}
+function swElapsed() { return SW.elapsed + (SW.running ? Date.now() - SW.start : 0); }
+function swTick() { const el = document.getElementById('swDisplay'); if (el) el.textContent = swClock(swElapsed()); }
+function swSync() {
+  const s = document.getElementById('swStart'), p = document.getElementById('swPause');
+  if (s) s.disabled = SW.running;
+  if (p) p.disabled = !SW.running;
+  swTick();
+}
+function swStart() {
+  if (SW.running) return;
+  SW.start = Date.now(); SW.running = true;
+  if (!SW.timer) SW.timer = setInterval(swTick, 250);
+  swSync();
+}
+function swPause() { if (!SW.running) return; SW.elapsed += Date.now() - SW.start; SW.running = false; swSync(); }
+function swReset() { SW.running = false; SW.elapsed = 0; swSync(); }
+function swSave() {
+  const ms = swElapsed();
+  if (ms < 1000) { toast('Run the stopwatch for at least 1 second first', 'error'); return; }
+  const subject = SW.subject.trim() || 'Study';
+  const list = getStopwatchLogs();
+  list.unshift({ s: subject, d: swDateKey(Date.now()), m: ms });
+  saveStopwatchLogs(list);
+  SW.running = false; SW.elapsed = 0; SW.subject = '';
+  swSync();
+  toast('Study session saved', 'success');
+  renderSPlan(document.getElementById('studentMain'), APP.currentExam);
+}
+function swClearHistory() {
+  if (!confirm('Clear all saved study sessions?')) return;
+  saveStopwatchLogs([]);
+  renderSPlan(document.getElementById('studentMain'), APP.currentExam);
+}
+function swDrawChart(tries) {
+  const cv = document.getElementById('swSubjectChart');
+  const tv = document.getElementById('swTrendChart');
+  if (!cv && !tv) return;
+  if (typeof Chart === 'undefined') { if ((tries || 0) < 40) setTimeout(() => swDrawChart((tries || 0) + 1), 250); return; }
+  Object.keys(swCharts).forEach(k => { try { swCharts[k].destroy(); } catch (e) {} });
+  swCharts = {};
+  const logs = getStopwatchLogs();
+  if (tv) {
+    const days = swStats(logs).days;
+    swCharts.trend = new Chart(tv.getContext('2d'), {
+      type: 'line',
+      data: { labels: days.map(d => d.label), datasets: [{ label: 'Study minutes', data: days.map(d => Math.round(d.ms / 60000)), borderColor: '#5b9ef9', backgroundColor: 'rgba(91,158,249,.1)', tension: .4, fill: true, pointBackgroundColor: '#5b9ef9' }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,.04)' }, ticks: { color: '#55557a' } }, x: { grid: { color: 'rgba(255,255,255,.04)' }, ticks: { color: '#55557a' } } } }
+    });
+  }
+  if (cv) {
+    const rows = swSubjectTotals(logs);
+    if (rows.length) swCharts.subject = new Chart(cv.getContext('2d'), {
+      type: 'doughnut',
+      data: { labels: rows.map(r => r[0]), datasets: [{ data: rows.map(r => Math.round(r[1] / 60000)), backgroundColor: rows.map((_, i) => SW_COLORS[i % SW_COLORS.length]), borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ' ' + c.label + ': ' + swDur(c.parsed * 60000) } } } }
+    });
+  }
+}
+function swCardHtml() {
+  const logs = getStopwatchLogs();
+  return `<div class="card" style="margin-bottom:1rem">
+      <div class="card-t">Study Stopwatch</div>
+      <div class="sw-wrap">
+        <div class="sw-clock" id="swDisplay">${swClock(swElapsed())}</div>
+        <div class="sw-ctrls">
+          <button class="btn btn-p btn-sm" id="swStart" onclick="swStart()" ${SW.running ? 'disabled' : ''}>Start</button>
+          <button class="btn btn-g btn-sm" id="swPause" onclick="swPause()" ${SW.running ? '' : 'disabled'}>Pause</button>
+          <button class="btn btn-g btn-sm" onclick="swReset()">Reset</button>
+        </div>
+        <div class="sw-save">
+          <input type="text" id="swSubject" placeholder="What did you study? (optional)" value="${esc(SW.subject)}" oninput="SW.subject=this.value" style="max-width:280px">
+          <button class="btn btn-p btn-sm" onclick="swSave()">Save session</button>
+        </div>
+      </div>
+    </div>
+    ${swAnalyticsHtml(logs)}`;
+}
+function swAnalyticsHtml(logs) {
+  const st = swStats(logs);
+  const totals = swSubjectTotals(logs);
+  const totalMs = totals.reduce((a, r) => a + r[1], 0);
+  const maxMs = logs.length ? Math.max(...logs.map(l => swLogMs(l))) : 0;
+  const maxDay = Math.max(1, ...st.days.map(d => d.ms));
+  const bars = st.days.map(d => `<div class="sw-day" title="${d.key}">
+      <div class="sw-barwrap"><div class="sw-bar${d.isToday ? ' today' : ''}" style="height:${d.ms ? Math.max(6, Math.round(d.ms / maxDay * 100)) : 4}%"></div></div>
+      <div class="sw-dl">${d.label}</div><div class="sw-dv">${d.ms ? swDur(d.ms) : '-'}</div>
+    </div>`).join('');
+  const subjectRows = totals.map((r, i) => `<div class="prog-item"><div class="pi-hd"><span style="font-weight:600;font-size:.78rem">${esc(r[0])}</span><span style="color:var(--t2);font-size:.72rem">${swDur(r[1])}</span></div>
+      <div class="pi-bar"><div class="pi-fill" style="width:${totalMs ? Math.max(6, Math.round(r[1] / totalMs * 100)) : 0}%;background:${SW_COLORS[i % SW_COLORS.length]}"></div></div></div>`).join('');
+  return `<div class="dash-hd" style="margin:1.4rem 0 1rem">
+      <div class="dash-title"> Study Plan and Analytics</div>
+      <div class="dash-sub">A full report of the time you studied and the subjects you covered</div>
+    </div>
+    <div class="g4c" style="margin-bottom:1.1rem">
+      <div class="sc"><div class="sc-v" style="color:var(--blue)">${logs.length}</div><div class="sc-l">Sessions Completed</div></div>
+      <div class="sc"><div class="sc-v" style="color:var(--purple)">${swDur(totalMs)}</div><div class="sc-l">Total Study Time</div></div>
+      <div class="sc"><div class="sc-v" style="color:var(--green)">${logs.length ? swDur(Math.round(totalMs / logs.length)) : '0 min'}</div><div class="sc-l">Average Session</div></div>
+      <div class="sc"><div class="sc-v" style="color:var(--gold)">${swDur(maxMs)}</div><div class="sc-l">Longest Session</div></div>
+    </div>
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-t">Daily, Weekly and Monthly Report</div>
+      <div class="g3c" style="margin-bottom:1rem">
+        <div class="sc"><div class="sc-v" style="color:var(--blue)">${swDur(st.todayMs)}</div><div class="sc-l">Today &middot; ${st.todayN} session${st.todayN === 1 ? '' : 's'}</div></div>
+        <div class="sc"><div class="sc-v" style="color:var(--green)">${swDur(st.weekMs)}</div><div class="sc-l">This week &middot; ${st.weekN} session${st.weekN === 1 ? '' : 's'}</div></div>
+        <div class="sc"><div class="sc-v" style="color:var(--gold)">${swDur(st.monthMs)}</div><div class="sc-l">This month &middot; ${st.monthN} session${st.monthN === 1 ? '' : 's'}</div></div>
+      </div>
+      <div class="sw-bars">${bars}</div>
+    </div>
+    ${!logs.length ? `<div class="card" style="text-align:center;padding:2.5rem;color:var(--t3)"><p>Save a study session to see your study report and charts.</p></div>` : `
+    <div class="ana-grid">
+      <div class="chart-box"><div style="font-size:.72rem;font-weight:700;color:var(--t2);margin-bottom:.75rem">Study Time Trend (Last 7 Days)</div><canvas id="swTrendChart"></canvas></div>
+      <div class="chart-box"><div style="font-size:.72rem;font-weight:700;color:var(--t2);margin-bottom:.75rem">Subject-wise Study Time</div><canvas id="swSubjectChart"></canvas></div>
+    </div>
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-t">Subject-wise Report</div>
+      <div class="prog-list">${subjectRows}</div>
+    </div>
+    <div style="text-align:center;margin:0 0 1rem"><button class="btn btn-g btn-xs" onclick="swClearHistory()">Clear study history</button></div>`}`;
 }
 
 function openStudyPlanModal(id) {
