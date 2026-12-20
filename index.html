@@ -2723,12 +2723,24 @@ function nkRestoreView() {
         else if (nav.sec && nav.sec !== 's-home') sNav(nav.sec, nav.sub || undefined);
         CLOUD.resyncOwn();
       } else if (user && studentSessionActive(user) && nav.page) {
-        APP.user = user; APP.role = 'student';
-        const exams = getExams();
-        APP.currentExam = exams.find(e => e.id === (nav.examId || user.exam)) || exams[0];
-        showPage(nav.page);
+        // Restore only safe pages. Test/result screens are transient and can appear blank on refresh.
+        if (nav.page === 'page-test' || nav.page === 'page-result') {
+          APP.user = user; APP.role = 'student';
+          const exams = getExams();
+          APP.currentExam = exams.find(e => e.id === (nav.examId || user.exam)) || exams[0];
+          enterStudentDash();
+          CLOUD.resyncOwn();
+        } else {
+          APP.user = user; APP.role = 'student';
+          const exams = getExams();
+          APP.currentExam = exams.find(e => e.id === (nav.examId || user.exam)) || exams[0];
+          showPage(nav.page);
+        }
       } else if (nav.page === 'page-adminGate') {
         showPage('page-adminGate');
+      } else if (nav.page === 'page-test' || nav.page === 'page-result') {
+        // Not signed in but last view was transient: fall back to landing.
+        showPage('page-land');
       }
     }
   } catch (e) {
