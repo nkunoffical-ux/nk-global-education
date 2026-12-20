@@ -3862,7 +3862,7 @@ const NKP = {
           <span class="nkp-t">0:00 / 0:00</span>
           <span class="nkp-sp"></span>
           <button class="nkp-b nkp-cc" data-a="cc" title="Show or hide captions">CC Off</button>
-          <button class="nkp-b nkp-quality" data-a="quality" title="Video quality">HD Auto</button>
+          <button class="nkp-b nkp-quality" data-a="quality" title="Video quality">HD</button>
           <button class="nkp-b nkp-rate" data-a="rate" title="Playback speed">1x</button>
           <button class="nkp-b" data-a="full" title="Fullscreen">⛶ Fullscreen</button>
         </div>
@@ -3872,7 +3872,7 @@ const NKP = {
     const seek = $('.nkp-seek'), vol = $('.nkp-vol'), tEl = $('.nkp-t'), menu = $('.nkp-menu');
     const qMenu = root.querySelector('.nkp-menu[data-menu="quality"]');
     const qBtn = $('.nkp-quality');
-    let a = null, dragging = false, timer = null, idleT = null, rate = 1, dead = false, qLabel = 'auto', wantQ = 'auto', qRetry = 0, qTimer = null, ccOn = false, pendingSeek = 0, ytMode = !!src.yt, P = null, bootYt = null;
+    let a = null, dragging = false, timer = null, idleT = null, rate = 1, dead = false, qLabel = 'auto', wantQ = (src.yt ? 'hd1080' : 'auto'), qRetry = 0, qTimer = null, ccOn = false, pendingSeek = 0, ytMode = !!src.yt, P = null, bootYt = null;
     const vqFor = q => ({ highres:'hd1080', hd1080:'hd1080', hd720:'hd720', large:'480p', medium:'360p', small:'240p', tiny:'144p' }[q] || '');
 
     const fail = msg => { root.classList.remove('loading'); root.classList.add('err'); $('.nkp-errmsg').innerHTML = msg; };
@@ -3904,6 +3904,7 @@ const NKP = {
         target = Q_ORDER.find(q => avail.indexOf(q) >= 0) || avail[0];
         if (target !== wantQ) flash('c', (qualityLabels[wantQ] || wantQ) + ' unavailable - using ' + (qualityLabels[target] || target));
       }
+      try { if (P && P.setPlaybackQualityRange) P.setPlaybackQualityRange(target, target); } catch (e) {}
       try { a.quality(target); } catch (e) {}
       let actual = '';
       try { actual = P && P.getPlaybackQuality ? P.getPlaybackQuality() : ''; } catch (e) {}
@@ -3923,8 +3924,7 @@ const NKP = {
       const list = Array.isArray(levels) ? levels.slice() : [];
       const base = ['auto', 'hd1080', 'hd720', 'large', 'medium', 'small'];
       const opts = base.concat(list.filter(x => x && base.indexOf(x) < 0));
-      qMenu.innerHTML = opts.map(q => `<button data-q="${q}" class="${q===wantQ?'on':''}">${qualityLabels[q] || q}</button>`).join('') +
-        `<button data-q="__yt" title="YouTube controls HD quality and captions">Open on YouTube (HD)</button>`;
+      qMenu.innerHTML = opts.map(q => `<button data-q="${q}" class="${q===wantQ?'on':''}">${qualityLabels[q] || q}</button>`).join('');
       if (qBtn) { qBtn.style.display = ''; qBtn.textContent = qualityLabels[wantQ] || wantQ; }
     };
     const setCC = on => {
@@ -3938,16 +3938,11 @@ const NKP = {
     const awake = () => { root.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => root.classList.add('idle'), 2600); };
 
     menu.innerHTML = this.RATES.map(r => `<button data-r="${r}" class="${r === 1 ? 'on' : ''}">${r === 1 ? 'Normal' : r + 'x'}</button>`).join('');
-    if (qMenu) qMenu.innerHTML = '<button data-q="auto" class="on">Auto</button>';
+    if (qMenu) qMenu.innerHTML = '<button data-q="hd1080" class="on">1080p</button><button data-q="hd720">720p</button><button data-q="auto">Auto</button>';
     menu.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setRate(+b.dataset.r); menu.classList.remove('open'); } });
     if (qMenu) qMenu.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       qMenu.classList.remove('open');
-      if (b.dataset.q === '__yt') {
-        const u = src.yt.id ? ('https://www.youtube.com/watch?v=' + encodeURIComponent(src.yt.id)) : ('https://www.youtube.com/playlist?list=' + encodeURIComponent(src.yt.list || ''));
-        window.open(u, '_blank', 'noopener,noreferrer');
-        return;
-      }
       setQuality(b.dataset.q);
     });
 
@@ -4003,7 +3998,7 @@ const NKP = {
     const destroy = () => { dead = true; clearInterval(timer); clearTimeout(idleT); clearTimeout(qTimer); try { a && a.destroy(); } catch (e) {} };
     root._nkpDestroy = destroy;
     timer = setInterval(refresh, 250);
-    const ready = adapter => { a = adapter; root.classList.remove('loading'); try { a.rate(rate); } catch (e) {} if (wantQ !== 'auto') applyWantQ(); refresh(); awake(); };
+    const ready = adapter => { a = adapter; root.classList.remove('loading'); try { a.rate(rate); } catch (e) {} if (wantQ !== 'auto') { applyWantQ(); clearTimeout(qTimer); qTimer = setTimeout(applyWantQ, 1200); } refresh(); awake(); };
 
     if (src.src) {                       // an uploaded / direct video file
       const v = document.createElement('video');
@@ -4078,7 +4073,7 @@ const NKP = {
               try { P.playVideo(); } catch (e) {}
             },
             onPlaybackQualityChange: e => { try { if (wantQ === 'auto') { const q = (e && e.data) || (P.getPlaybackQuality && P.getPlaybackQuality()) || 'auto'; qLabel = q; if (qBtn) qBtn.textContent = qualityLabels[q] || q; if (qMenu) qMenu.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.q === q)); } } catch (err) {} },
-            onStateChange: e => { root.classList.toggle('loading', e.data === 3); if (e.data === 1) { try { refreshQualityMenu(P.getAvailableQualityLevels ? P.getAvailableQualityLevels() : []); } catch (err) {} } },
+            onStateChange: e => { root.classList.toggle('loading', e.data === 3); if (e.data === 1) { try { refreshQualityMenu(P.getAvailableQualityLevels ? P.getAvailableQualityLevels() : []); } catch (err) {} if (wantQ !== 'auto') applyWantQ(); } },
             onError: e => {
               const c = e && e.data;
               if (c === 153 && attempt < 1) { attempt++; a = null; boot(resume); return; }
@@ -4108,7 +4103,7 @@ function buildVideoPlayer(v) {
   const mount = src => { const html = NKP.shell(); const id = html.match(/id="(nkp\d+)"/)[1]; setTimeout(() => NKP.mount(id, src), 0); return html; };
   if (yt) return mount({ yt });
   if (v.isYoutube) {
-    return `<div class="vp-placeholder"><div class="pp-icon">⚠️</div><p>${esc(v.title)}</p><p style="font-size:.75rem;max-width:30ch;margin:.4rem auto 0">This YouTube link looks invalid. Please tell the admin to re-add the video.</p></div>`;
+    return `<div class="vp-placeholder"><div class="pp-icon">⚠️</div><p>${esc(v.title)}</p><p style="font-size:.75rem;max-width:30ch;margin:.4rem auto 0">This video link looks invalid. Please tell the admin to re-add the video.</p></div>`;
   }
   if (v.url) return mount({ src: v.url });
   return `<div class="vp-placeholder"><div class="pp-icon"></div><p>${esc(v.title)}</p><p style="font-size:.75rem">Video file not available for preview</p></div>`;
