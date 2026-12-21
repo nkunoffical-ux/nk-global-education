@@ -1015,6 +1015,21 @@ body{background:var(--bg);color:var(--t1)}
   </div>
 </div>
 
+<!-- STUDENT: new notification pop-up -->
+<div class="overlay" id="noticeModal">
+  <div class="modal" style="max-width:460px">
+    <div style="display:flex;align-items:center;gap:.55rem;margin-bottom:.35rem">
+      <div style="width:34px;height:34px;border-radius:10px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:1rem;font-weight:800">!</div>
+      <div class="modal-title" style="margin:0" id="noticeModalTitle">New notification</div>
+    </div>
+    <div class="modal-sub" id="noticeModalBody" style="white-space:pre-wrap;line-height:1.7;margin-bottom:1rem"></div>
+    <div class="btn-row">
+      <button class="btn btn-p" onclick="suppOpenNotices()">View Notifications</button>
+      <button class="btn btn-g" onclick="suppCloseNoticePopup()">Close</button>
+    </div>
+  </div>
+</div>
+
 <!-- DEMO SIGN-IN: demo students leave their contact details first -->
 <div class="overlay" id="demoModal">
   <div class="modal" style="max-width:420px">
@@ -1470,6 +1485,8 @@ body{background:var(--bg);color:var(--t1)}
       <button class="nl" onclick="sNav('s-currentaffairs')">Current Affairs</button>
       <button class="nl" onclick="sNav('s-tests')">Tests</button>
       <button class="nl" onclick="sNav('s-analytics')">Test Analytics</button>
+      <button class="nl" onclick="sNav('s-notices')">Notifications<span class="sb-badge" id="navNotifBadge" style="display:none">0</span></button>
+      <button class="nl" onclick="sNav('s-support')">Support</button>
     </div>
     <div style="display:flex;align-items:center;gap:.6rem;padding:.35rem .75rem;border-radius:9px;background:var(--s2)">
       <div style="width:28px;height:28px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:700" id="sAvatar">S</div>
@@ -1499,6 +1516,8 @@ body{background:var(--bg);color:var(--t1)}
         <button class="sb-item" id="sbi-s-plan" onclick="sNav('s-plan')"><span class="si"></span>Study Plan and Analytics</button>
         <button class="sb-item" id="sbi-s-leaderboard" onclick="sNav('s-leaderboard')"><span class="si"></span>Leaderboard</button>
         <button class="sb-item" id="sbi-s-downloads" onclick="sNav('s-downloads')"><span class="si"></span>My Downloads</button>
+        <button class="sb-item" id="sbi-s-notices" onclick="sNav('s-notices')"><span class="si"></span>Notifications<span class="sb-badge" id="notifBadge" style="display:none">0</span></button>
+        <button class="sb-item" id="sbi-s-support" onclick="sNav('s-support')"><span class="si"></span>Support Desk</button>
       </div>
       <div class="divider"></div>
       <div class="sb-sect">
@@ -1572,6 +1591,7 @@ body{background:var(--bg);color:var(--t1)}
         <button class="sb-item" id="abi-a-currentaffairs" onclick="aNav('a-currentaffairs')"><span class="si"></span>Current Affairs</button>
         <button class="sb-item" id="abi-a-settings" onclick="aNav('a-settings')"><span class="si"></span>Settings</button>
         <button class="sb-item" id="abi-a-payments" onclick="aNav('a-payments')"><span class="si"></span>Payments</button>
+        <button class="sb-item" id="abi-a-support" onclick="aNav('a-support')"><span class="si"></span>Support &amp; Notices</button>
       </div>
       <div class="divider"></div>
       <button class="sb-item" onclick="goLand()"><span class="si"></span>View Site</button>
@@ -1830,11 +1850,14 @@ const CLOUD = {
     'exams', 'subjects', 'batches', 'videos', 'pdfs', 'tests', 'mcqs', 'currentAffairs',
     'heroBanners', 'logoUrl', 'logoLetters', 'logoVersion', 'paymentQR', 'paymentQRVersion',
     'enrollments', 'subscriptions', 'adminPass', 'priceOffers', 'subjectsV2',
+    // Notifications are written by the admin only; student devices just read them.
+    'supportNotifications',
   ]),
   // Records students create from their own devices. A student's device only ever
   // adds or updates ITS OWN records in these lists (it never overwrites the whole
   // list), and the admin's device pulls the new ones in.
-  OWN_KEYS: { students: s => s && s.id, paymentRequests: r => r && r.userId, results: r => r && r.userId },
+  // supportQuestions uses userId so one student can never overwrite another's question.
+  OWN_KEYS: { students: s => s && s.id, paymentRequests: r => r && r.userId, results: r => r && r.userId, supportQuestions: q => q && q.userId },
   isAdmin() { return typeof APP !== 'undefined' && APP.role === 'admin'; },
 
   // - storage helpers -
@@ -1982,9 +2005,12 @@ const CLOUD = {
     const others = base.filter(x => x && !(key === 'students' ? x.id === me : x.userId === me));
     const cloudById = new Map(base.map(x => [x && x.id, x]));
     const merged = others.concat(mine.map(x => {
-      // The admin's decision on a request is final: never push a stale "pending" over "approved".
+      // The admin's decision is final: never push a stale "pending" over "approved",
+      // and never let an offline device overwrite a reply the admin already sent.
       const c = cloudById.get(x.id);
-      return key === 'paymentRequests' && c && c.status === 'approved' ? c : x;
+      if (key === 'paymentRequests' && c && c.status === 'approved') return c;
+      if (key === 'supportQuestions' && c && c.reply) return c;
+      return x;
     }));
     this.storeLocal(key, merged);
     return merged;
@@ -2493,9 +2519,16 @@ function refreshFromCloud(keys) {
   try { applyLogo(); } catch (e) {}
   try { renderExamGrid(); } catch (e) {}
   try { renderHeroBanners(); } catch (e) {}
+  if (Array.isArray(keys) && keys.indexOf('supportNotifications') >= 0) {
+    try { suppUpdateNotifBadge(); } catch (e) {}
+  }
 
   // Never redraw under an open modal/form.
   if (document.querySelector('.overlay.open')) return;
+  // A notice sent by the admin pops up as soon as it reaches this device.
+  if (Array.isArray(keys) && keys.indexOf('supportNotifications') >= 0) {
+    try { suppShowNoticePopup(); } catch (e) {}
+  }
 
   const adminPage = document.getElementById('page-admin');
   if (adminPage && adminPage.classList.contains('active')) {
@@ -2507,6 +2540,8 @@ function refreshFromCloud(keys) {
   const studentPage = document.getElementById('page-student');
   if (studentPage && studentPage.classList.contains('active')) {
     const active = document.querySelector('[id^="sbi-"].on');
+    // Do not wipe a question the student is still typing.
+    if (active && active.id === 'sbi-s-support') return;
     if (active) { try { sNav(active.id.slice(4), APP.currentSFilter || undefined); } catch (e) {} }
     return;
   }
@@ -3402,6 +3437,7 @@ function enterStudentDash() {
   _enrCount = getEnrollments(APP.user.id).length;
   showPage('page-student');
   sNav('s-home');
+  try { suppUpdateNotifBadge(); suppShowNoticePopup(); } catch (e) {}
 }
 
 function sNav(sec, filter) {
@@ -3426,6 +3462,8 @@ function sNav(sec, filter) {
   else if (sec === 's-plan') renderSPlan(main, exam);
   else if (sec === 's-leaderboard') renderSLeaderboard(main, exam);
   else if (sec === 's-downloads') renderSDownloads(main);
+  else if (sec === 's-notices') renderSNotices(main);
+  else if (sec === 's-support') renderSSupport(main);
   nkSaveView(true);
 }
 let _batchFilter = '', _pdfBatchFilter = '';
@@ -5100,7 +5138,7 @@ function aNav(sec) {
   APP.currentASec = sec;
   // Students sign up and request courses from their own devices: fetch those when the
   // admin opens a page that shows them, then redraw if something new arrived.
-  if (firstVisit && (sec === 'a-students' || sec === 'a-payments' || sec === 'a-overview')) {
+  if (firstVisit && (sec === 'a-students' || sec === 'a-payments' || sec === 'a-overview' || sec === 'a-support')) {
     CLOUD.adminPull().then(changed => { if (changed && APP.currentASec === sec) aNav(sec); });
   }
   document.querySelectorAll('[id^="abi-"]').forEach(b => b.classList.remove('on'));
@@ -5120,6 +5158,7 @@ function aNav(sec) {
   else if (sec === 'a-currentaffairs') renderACurrentAffairs(main);
   else if (sec === 'a-settings') renderASettings(main);
   else if (sec === 'a-payments') renderAPayments(main);
+  else if (sec === 'a-support') renderASupport(main);
   nkSaveView(true);
 }
 
@@ -7726,6 +7765,377 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }, 4000); // Show after 4s on mobile
 });
+
+// -
+// SUPPORT DESK + STUDENT NOTIFICATIONS
+// -
+const SUPPORT_Q_KEY = 'supportQuestions';
+const SUPPORT_N_KEY = 'supportNotifications';
+let suppCurrentPop = null;
+
+function suppQs() {
+  const v = db.get(SUPPORT_Q_KEY);
+  return Array.isArray(v) ? v : [];
+}
+function suppSaveQs(list) {
+  db.set(SUPPORT_Q_KEY, Array.isArray(list) ? list : []);
+}
+function suppNotices() {
+  const v = db.get(SUPPORT_N_KEY);
+  return Array.isArray(v) ? v : [];
+}
+function suppSaveNotices(list) {
+  db.set(SUPPORT_N_KEY, Array.isArray(list) ? list : []);
+}
+function suppTime(ts) {
+  const d = new Date(Number(ts) || 0);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+function suppNoticeSeenKey(userId) {
+  return 'nkge3__noticeSeen_' + (userId || 'guest');
+}
+function suppGetSeen(userId) {
+  try {
+    const v = JSON.parse(localStorage.getItem(suppNoticeSeenKey(userId)) || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch (e) { return []; }
+}
+function suppSetSeen(userId, ids) {
+  try { localStorage.setItem(suppNoticeSeenKey(userId), JSON.stringify(ids || [])); } catch (e) {}
+}
+function suppVisibleNotices() {
+  if (!APP.user) return [];
+  const email = String(APP.user.email || '').toLowerCase();
+  const userId = String(APP.user.id || '').toLowerCase();
+  const examId = APP.user.exam || (APP.currentExam && APP.currentExam.id) || '';
+  return suppNotices().filter(function(n) {
+    if (!n) return false;
+    const type = n.targetType || 'all';
+    const val = String(n.targetValue || '').toLowerCase();
+    if (type === 'student') return val === userId || (!!email && val === email);
+    if (type === 'exam') return n.targetValue === examId;
+    return true;
+  }).sort(function(a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
+}
+function suppUnseenNotices() {
+  const seen = suppGetSeen(APP.user && APP.user.id);
+  return suppVisibleNotices().filter(function(n) { return seen.indexOf(n.id) < 0; });
+}
+function suppUpdateNotifBadge() {
+  const count = suppUnseenNotices().length;
+  ['notifBadge', 'navNotifBadge'].forEach(function(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = String(count);
+    el.style.display = count > 0 ? '' : 'none';
+  });
+}
+function suppMarkNoticesRead(ids) {
+  if (!APP.user) return;
+  const seen = suppGetSeen(APP.user.id);
+  const arr = Array.isArray(ids) ? ids : [ids];
+  arr.forEach(function(id) { if (id && seen.indexOf(id) < 0) seen.push(id); });
+  suppSetSeen(APP.user.id, seen);
+  suppUpdateNotifBadge();
+}
+function suppMarkAllNoticesRead() {
+  suppMarkNoticesRead(suppVisibleNotices().map(function(n) { return n.id; }));
+  toast('All notifications marked as read', 'success');
+}
+function suppSessionPopped(key) {
+  try { return sessionStorage.getItem(key) === '1'; } catch (e) { return false; }
+}
+function suppSessionMark(key) {
+  try { sessionStorage.setItem(key, '1'); } catch (e) {}
+}
+function suppShowNoticePopup() {
+  try { suppUpdateNotifBadge(); } catch (e) {}
+  if (!APP.user || APP.role === 'admin' || document.querySelector('.overlay.open')) return;
+  const unseen = suppUnseenNotices();
+  if (!unseen.length) return;
+  const n = unseen[0];
+  const popKey = 'nk_noticePopped_' + (APP.user.id || 'guest') + '_' + n.id;
+  if (suppSessionPopped(popKey)) return;
+  suppSessionMark(popKey);
+  suppCurrentPop = n.id;
+  const titleEl = document.getElementById('noticeModalTitle');
+  const bodyEl = document.getElementById('noticeModalBody');
+  if (titleEl) titleEl.textContent = n.title || 'New notification';
+  if (bodyEl) bodyEl.textContent = n.message || '';
+  openOverlay('noticeModal');
+  if ('Notification' in window && window.Notification.permission === 'granted') {
+    try { new Notification(n.title || 'NK Global Education', { body: n.message || '' }); } catch (e) {}
+  }
+}
+function suppCloseNoticePopup() {
+  if (suppCurrentPop) suppMarkNoticesRead(suppCurrentPop);
+  suppCurrentPop = null;
+  closeOverlay('noticeModal');
+}
+function suppOpenNotices() {
+  if (suppCurrentPop) suppMarkNoticesRead(suppCurrentPop);
+  suppCurrentPop = null;
+  closeOverlay('noticeModal');
+  if (!APP.user) { openOverlay('authModal'); return; }
+  showPage('page-student');
+  sNav('s-notices');
+}
+function suppEnableAlerts() {
+  if (!('Notification' in window)) { toast('This browser does not support desktop alerts', 'info'); return; }
+  let done = false;
+  const finish = function(p) {
+    if (done) return;
+    done = true;
+    toast(p === 'granted' ? 'Desktop alerts enabled' : 'Desktop alerts were not enabled', p === 'granted' ? 'success' : 'info');
+  };
+  try {
+    const r = Notification.requestPermission(function(p) { finish(p); });
+    if (r && typeof r.then === 'function') r.then(finish).catch(function() { finish('denied'); });
+  } catch (e) { finish('denied'); }
+}
+
+function suppPostQuestion() {
+  if (!APP.user) { openOverlay('authModal'); toast('Please sign in first', 'info'); return; }
+  const subEl = document.getElementById('sqSubject');
+  const qEl = document.getElementById('sqQuestion');
+  const subject = ((subEl && subEl.value) || '').trim();
+  const question = ((qEl && qEl.value) || '').trim();
+  if (!subject || !question) { toast('Add a subject and your question', 'error'); return; }
+  const item = {
+    id: uid(),
+    userId: APP.user.id,
+    userName: APP.user.firstName || APP.user.name || 'Student',
+    email: APP.user.email || '',
+    examId: (APP.currentExam && APP.currentExam.id) || '',
+    subject: subject,
+    question: question,
+    createdAt: Date.now(),
+    status: 'open',
+    reply: '',
+    repliedAt: 0
+  };
+  const list = suppQs();
+  list.unshift(item);
+  suppSaveQs(list);
+  if (qEl) qEl.value = '';
+  toast('Question sent. The admin will reply soon.', 'success');
+  renderSSupport(document.getElementById('studentMain'));
+}
+function suppReply(qid) {
+  const box = document.getElementById('sqReply_' + qid);
+  const text = ((box && box.value) || '').trim();
+  if (!text) { toast('Write a reply first', 'error'); return; }
+  const list = suppQs();
+  const item = list.find(function(x) { return x && x.id === qid; });
+  if (!item) { toast('Question not found', 'error'); return; }
+  item.reply = text;
+  item.status = 'answered';
+  item.repliedAt = Date.now();
+  suppSaveQs(list);
+  toast('Reply sent to the student', 'success');
+  renderASupport(document.getElementById('adminMain'));
+}
+function suppDeleteQuestion(qid) {
+  if (!confirm('Delete this question?')) return;
+  suppSaveQs(suppQs().filter(function(x) { return !x || x.id !== qid; }));
+  toast('Question deleted', 'info');
+  renderASupport(document.getElementById('adminMain'));
+}
+function suppTargetOptions() {
+  const t = document.getElementById('snTarget');
+  const sel = document.getElementById('snTargetValue');
+  if (!t || !sel) return;
+  const type = t.value || 'all';
+  if (type === 'all') {
+    sel.innerHTML = '<option value="">All students (no selection needed)</option>';
+    sel.disabled = true;
+    return;
+  }
+  sel.disabled = false;
+  if (type === 'exam') {
+    sel.innerHTML = getExams().map(function(e) { return '<option value="' + esc(e.id) + '">' + esc(e.name) + '</option>'; }).join('');
+    return;
+  }
+  const students = db.get('students') || [];
+  sel.innerHTML = students.map(function(s) {
+    const label = s.email || s.name || ((s.firstName || '') + ' ' + (s.lastName || '')).trim() || s.id;
+    return '<option value="' + esc(s.id) + '">' + esc(label) + '</option>';
+  }).join('') || '<option value="">No students yet</option>';
+}
+function suppSendNotice() {
+  const titleEl = document.getElementById('snTitle');
+  const msgEl = document.getElementById('snMessage');
+  const targetEl = document.getElementById('snTarget');
+  const valEl = document.getElementById('snTargetValue');
+  const title = ((titleEl && titleEl.value) || '').trim();
+  const message = ((msgEl && msgEl.value) || '').trim();
+  const targetType = (targetEl && targetEl.value) || 'all';
+  const targetValue = targetType === 'all' ? '' : ((valEl && valEl.value) || '').trim();
+  if (!title || !message) { toast('Add a title and message', 'error'); return; }
+  if (targetType !== 'all' && !targetValue) { toast('Choose who should receive this notification', 'error'); return; }
+  const list = suppNotices();
+  list.unshift({
+    id: uid(),
+    title: title,
+    message: message,
+    targetType: targetType,
+    targetValue: targetValue,
+    createdAt: Date.now()
+  });
+  suppSaveNotices(list);
+  if (titleEl) titleEl.value = '';
+  if (msgEl) msgEl.value = '';
+  toast('Notification sent to students', 'success');
+  renderASupport(document.getElementById('adminMain'));
+}
+function suppDeleteNotice(nid) {
+  if (!confirm('Delete this notification for everyone?')) return;
+  suppSaveNotices(suppNotices().filter(function(x) { return !x || x.id !== nid; }));
+  toast('Notification deleted', 'info');
+  renderASupport(document.getElementById('adminMain'));
+}
+
+function renderSSupport(el) {
+  if (!APP.user) {
+    el.innerHTML = '<div class="card" style="padding:2rem;text-align:center">Please sign in to use the Support Desk.</div>';
+    return;
+  }
+  const mine = suppQs().filter(function(q) { return q && q.userId === APP.user.id; })
+    .sort(function(a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
+  el.innerHTML = `
+    <div class="dash-hd"><div class="dash-title">Support Desk</div><div class="dash-sub">Ask a question and get a reply from the admin</div></div>
+    <div class="card" style="padding:1.1rem;margin-bottom:1.1rem">
+      <div style="font-weight:800;margin-bottom:.75rem">Ask a new question</div>
+      <input id="sqSubject" class="inp" placeholder="Subject (for example: Polity)" style="margin-bottom:.7rem">
+      <textarea id="sqQuestion" class="inp" placeholder="Type your question here..." style="min-height:120px;resize:vertical"></textarea>
+      <div style="margin-top:.8rem;display:flex;gap:.6rem;flex-wrap:wrap">
+        <button class="btn btn-p btn-sm" onclick="suppPostQuestion()">Send Question</button>
+      </div>
+      <div style="font-size:.72rem;color:var(--t3);margin-top:.7rem">Your question is private between you and the admin.</div>
+    </div>
+    <div class="sb-lbl" style="margin:.4rem 0 .7rem">My Questions (${mine.length})</div>
+    <div style="display:flex;flex-direction:column;gap:.8rem">
+      ${mine.map(function(q) {
+        const reply = q.reply
+          ? '<div style="margin-top:.7rem;padding:.75rem;background:#f0fdf4;border-radius:10px;font-size:.82rem;line-height:1.7;white-space:pre-wrap"><strong style="color:#166534">Admin reply:</strong> ' + esc(q.reply) + '</div>'
+          : '<div style="margin-top:.7rem;font-size:.76rem;color:var(--t3)">Waiting for the admin reply...</div>';
+        return `<div class="card" style="padding:1rem">
+          <div style="display:flex;justify-content:space-between;gap:.75rem;flex-wrap:wrap">
+            <div style="font-weight:800;color:#3f0d16">${esc(q.subject || 'General')}</div>
+            <div style="font-size:.7rem;color:var(--t3)">${esc(suppTime(q.createdAt))} - ${q.status === 'answered' ? 'Answered' : 'Open'}</div>
+          </div>
+          <div style="font-size:.86rem;line-height:1.7;margin-top:.55rem;white-space:pre-wrap">${esc(q.question || '')}</div>
+          <div style="margin-top:.7rem;border-top:1px solid var(--b1);padding-top:.1rem">${reply}</div>
+        </div>`;
+      }).join('') || '<div class="card" style="padding:1.5rem;text-align:center;color:var(--t3);font-size:.84rem">You have not asked any question yet.</div>'}
+    </div>`;
+}
+function renderSNotices(el) {
+  if (!APP.user) {
+    el.innerHTML = '<div class="card" style="padding:2rem;text-align:center">Please sign in to see notifications.</div>';
+    return;
+  }
+  const list = suppVisibleNotices();
+  const seen = suppGetSeen(APP.user.id);
+  el.innerHTML = `
+    <div class="dash-hd"><div class="dash-title">Notifications</div><div class="dash-sub">Messages sent by your admin appear here</div></div>
+    <div class="card" style="padding:1rem;margin-bottom:1rem">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap">
+        <div>
+          <div style="font-weight:800">${suppUnseenNotices().length} unread</div>
+          <div style="font-size:.74rem;color:var(--t3);margin-top:.2rem">New messages also pop up while the app is open.</div>
+        </div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <button class="btn btn-g btn-sm" onclick="suppEnableAlerts()">Enable desktop alerts</button>
+          <button class="btn btn-p btn-sm" onclick="suppMarkAllNoticesRead()">Mark all as read</button>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:.8rem">
+      ${list.map(function(n) {
+        const unread = seen.indexOf(n.id) < 0;
+        const who = n.targetType === 'all' ? 'Everyone' : (n.targetType === 'exam' ? ('Exam: ' + esc(n.targetValue)) : 'For you');
+        return `<div class="card" style="padding:1rem;border-left:4px solid ${unread ? '#2563eb' : 'var(--b1)'}">
+          <div style="display:flex;justify-content:space-between;gap:.75rem;flex-wrap:wrap">
+            <div style="font-weight:800">${esc(n.title || 'Notification')}</div>
+            <div style="font-size:.7rem;color:var(--t3)">${esc(suppTime(n.createdAt))} - ${who}</div>
+          </div>
+          <div style="font-size:.86rem;line-height:1.7;margin-top:.55rem;white-space:pre-wrap">${esc(n.message || '')}</div>
+          ${unread ? '<div style="margin-top:.8rem"><button class="btn btn-g btn-sm" onclick="suppMarkNoticesRead(\'' + esc(n.id) + '\')">Mark as read</button></div>' : ''}
+        </div>`;
+      }).join('') || '<div class="card" style="padding:1.5rem;text-align:center;color:var(--t3);font-size:.84rem">No notifications for you yet.</div>'}
+    </div>`;
+  suppUpdateNotifBadge();
+}
+
+function renderASupport(el) {
+  const qs = suppQs().slice().sort(function(a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
+  const notices = suppNotices().slice().sort(function(a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
+  el.innerHTML = `
+    <div class="dash-hd"><div class="dash-title">Support & Notices</div><div class="dash-sub">Answer student questions and send targeted notifications</div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:1rem">
+      <div class="card" style="padding:1rem">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap">
+          <div style="font-weight:800">Student Questions (${qs.length})</div>
+          <button class="btn btn-g btn-sm" onclick="CLOUD.adminPull().then(function(){renderASupport(document.getElementById('adminMain'));})">Refresh</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:.8rem;margin-top:.9rem">
+          ${qs.map(function(q) {
+            const replyBox = q.reply
+              ? '<div style="margin-top:.6rem;padding:.65rem;background:#f0fdf4;border-radius:8px;font-size:.8rem;white-space:pre-wrap"><strong>Sent reply:</strong> ' + esc(q.reply) + '</div>'
+              : '';
+            return `<div style="border:1px solid var(--b1);border-radius:12px;padding:.9rem">
+              <div style="display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap">
+                <div style="font-weight:800;font-size:.86rem">${esc(q.subject || 'General')}</div>
+                <div style="font-size:.7rem;color:var(--t3)">${esc(suppTime(q.createdAt))} - ${q.status === 'answered' ? 'Answered' : 'Open'}</div>
+              </div>
+              <div style="font-size:.72rem;color:var(--t3);margin-top:.25rem">${esc(q.userName || q.email || q.userId || 'Student')} ${q.email ? '- ' + esc(q.email) : ''}</div>
+              <div style="font-size:.84rem;line-height:1.7;margin-top:.5rem;white-space:pre-wrap">${esc(q.question || '')}</div>
+              ${replyBox}
+              <textarea id="sqReply_${esc(q.id)}" class="inp" placeholder="Write your reply..." style="min-height:80px;margin-top:.7rem;resize:vertical">${esc(q.reply || '')}</textarea>
+              <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem">
+                <button class="btn btn-p btn-sm" onclick="suppReply('${esc(q.id)}')">Send Reply</button>
+                <button class="btn btn-danger btn-sm" onclick="suppDeleteQuestion('${esc(q.id)}')">Delete</button>
+              </div>
+            </div>`;
+          }).join('') || '<div style="padding:1.5rem;text-align:center;color:var(--t3);font-size:.84rem">No student questions yet.</div>'}
+        </div>
+      </div>
+      <div class="card" style="padding:1rem">
+        <div style="font-weight:800;margin-bottom:.8rem">Send Notification</div>
+        <input id="snTitle" class="inp" placeholder="Notification title" style="margin-bottom:.7rem">
+        <textarea id="snMessage" class="inp" placeholder="Message for students" style="min-height:110px;resize:vertical;margin-bottom:.7rem"></textarea>
+        <label style="font-size:.75rem;font-weight:700">Send to</label>
+        <select id="snTarget" class="inp" style="margin:.35rem 0 .7rem" onchange="suppTargetOptions()">
+          <option value="all">All students</option>
+          <option value="exam">Students of an exam</option>
+          <option value="student">One student</option>
+        </select>
+        <select id="snTargetValue" class="inp" disabled><option value="">All students (no selection needed)</option></select>
+        <div style="margin-top:.9rem"><button class="btn btn-p btn-sm" onclick="suppSendNotice()">Send Notification</button></div>
+        <div style="font-size:.72rem;color:var(--t3);margin-top:.7rem">Students see this in Notifications. A pop-up appears while the app is open; desktop alerts can be enabled by the student.</div>
+      </div>
+    </div>
+    <div class="card" style="padding:1rem;margin-top:1rem">
+      <div style="font-weight:800;margin-bottom:.8rem">Recent Notifications (${notices.length})</div>
+      <div style="display:flex;flex-direction:column;gap:.7rem">
+        ${notices.map(function(n) {
+          const who = n.targetType === 'student' ? ('Student: ' + esc(n.targetValue)) : (n.targetType === 'exam' ? ('Exam: ' + esc(n.targetValue)) : 'Everyone');
+          return `<div style="border:1px solid var(--b1);border-radius:10px;padding:.8rem">
+            <div style="display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap">
+              <div style="font-weight:800;font-size:.85rem">${esc(n.title || 'Notification')}</div>
+              <div style="font-size:.7rem;color:var(--t3)">${esc(suppTime(n.createdAt))} - ${who}</div>
+            </div>
+            <div style="font-size:.8rem;line-height:1.6;margin-top:.35rem;white-space:pre-wrap">${esc(n.message || '')}</div>
+            <div style="margin-top:.6rem"><button class="btn btn-danger btn-sm" onclick="suppDeleteNotice('${esc(n.id)}')">Delete</button></div>
+          </div>`;
+        }).join('') || '<div style="padding:1rem;text-align:center;color:var(--t3);font-size:.84rem">No notifications sent yet.</div>'}
+      </div>
+    </div>`;
+  suppTargetOptions();
+}
+
 
 // -
 // CHART.JS
