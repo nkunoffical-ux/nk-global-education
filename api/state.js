@@ -25,6 +25,7 @@ const BRANCH = process.env.GH_STATE_BRANCH || 'main';
 const DATA_DIR = 'data';
 const MANIFEST = DATA_DIR + '/manifest.json';
 const KEY_RE = /^[A-Za-z0-9_]+$/;
+const zlib = require('zlib');
 
 const GH = 'https://api.github.com';
 
@@ -235,7 +236,16 @@ module.exports = async function handler(req, res) {
 
     if (req.method === 'POST') {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-      const updates = body.updates;
+      let updates = body.updates;
+      // Large Red Diamond content is gzipped by the browser so it stays under
+      // Vercel's 4.5 MB request-body limit. Plain JSON writes still work as before.
+      if (!updates && body.updatesGzip) {
+        try {
+          updates = JSON.parse(zlib.gunzipSync(Buffer.from(String(body.updatesGzip), 'base64')).toString('utf8'));
+        } catch (error) {
+          return res.status(400).json({ error: 'Invalid compressed updates' });
+        }
+      }
 
       if (!updates || typeof updates !== 'object' || Array.isArray(updates)) {
         return res.status(400).json({ error: 'Expected { updates: { key: value } }' });

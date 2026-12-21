@@ -124,20 +124,38 @@ const RD_CLOUD = {
     return this.mem;
   },
   async push(updates) {
+    let body = JSON.stringify({ updates });
+    try {
+      // Gzip keeps large Red Diamond content under Vercel's 4.5 MB body limit.
+      if (typeof CompressionStream !== 'undefined') {
+        const source = new Blob([JSON.stringify({ updates })]);
+        const stream = source.stream().pipeThrough(new CompressionStream('gzip'));
+        const buf = await new Response(stream).arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 8192) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+        }
+        body = JSON.stringify({ updatesGzip: btoa(binary) });
+      }
+    } catch (e) {}
     const res = await fetch(this.api + '/api/state', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-nk-token': this.token },
-      body: JSON.stringify({ updates })
+      body
     });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     return res.json();
+  },
+  schedule(delay) {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.flush(), delay || 350);
   },
   save(key, value) {
     this.mem[key] = value;
     if (this.booting) return true;
     this.pending[key] = value;
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.flush(), 350);
+    this.schedule(350);
     this.setStatus('Cloud: saving…', '#f59e0b');
     return true;
   },
@@ -156,6 +174,7 @@ const RD_CLOUD = {
       });
       this.online = false;
       this.setStatus('Cloud: retrying (' + ((e && e.message) || 'error') + ')', '#b91c1c');
+      this.schedule(6000);
     }
   },
   async upload(file, folder) {
