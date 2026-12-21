@@ -41,7 +41,23 @@ main{flex:1;overflow:auto;padding:12px 16px}
 .th-cream #wrap{background:#f6efdc}.th-cream #ed{color:#3a2f1d}.th-blue #wrap{background:#fdeced}.th-blue #ed{color:#4a0a12}.th-dark #wrap{background:#140a0c}.th-dark #ed{color:#f3e6e8}
 .hero{max-width:none;padding:22px 24px;margin-bottom:14px;background:var(--navy);color:#fff;border-radius:6px;border-bottom:4px solid var(--gold)}.hero h1{font-size:34px;color:#fff;margin:0 0 4px}
 :root[data-theme="dark"] .hero h1{color:#fff}.tag{font-style:italic;color:var(--gold);font-size:19px}
-@media (max-width:760px){#app{flex-direction:column}nav{width:100%;max-width:100%;max-height:38%;border-right:0;border-bottom:1px solid var(--line)}main{padding:14px}}
+@media (max-width:760px){
+  #app{flex-direction:column;height:auto;min-height:calc(100vh - 66px)}
+  nav{width:100%;max-width:100%;max-height:none;border-right:0;border-bottom:1px solid var(--line);overflow:visible}
+  main{padding:14px;overflow:visible}
+  body.mob-home #app{display:block}
+  body.mob-home nav{display:none}
+  body.mob-home main{display:block}
+  body.mob-topic #app{display:block}
+  body.mob-topic nav{display:none}
+  body.mob-topic main{display:block}
+  body.mob-books #app{display:block}
+  body.mob-books nav{display:none}
+  body.mob-books main{display:block}
+  #mobBack{display:inline-flex}
+}
+#mobBack{display:none;align-items:center;gap:6px;margin:0 0 10px 0}
+@media (min-width:761px){#mobBack{display:none!important}}
 @page{size:A4;margin:12mm}@media print{html[data-np] #app{display:none}html[data-np] body::after{content:'Printing and PDF export are for paid students only.';display:block;font-size:20px;padding:40px}#fb{display:none}header,nav,.tools,.hint{display:none}#app{display:block;height:auto}main{overflow:visible}}
 </style></head><body>
 <header>
@@ -245,13 +261,24 @@ const $=s=>document.querySelector(s),esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;',
 const kids=id=>D.filter(n=>n.p===id&&!n.d),by=id=>D.find(n=>n.id===id);
 const path=n=>{const a=[];while(n){a.unshift(n.t);n=n.p?by(n.p):null}return a};
 function tree(p=null,l=0){return kids(p).map(n=>{const k=kids(n.id),o=open.has(n.id);return `<div><div class="n l${Math.min(l,2)} ${sel===n.id?'sel':''}" data-id="${n.id}"><span class="tw">${k.length?(o?'▾':'▸'):'·'}</span>${lk(n)?'🔒 ':''}${esc(n.t)}</div>${k.length&&o?`<div class="kids">${tree(n.id,l+1)}</div>`:''}</div>`}).join('')}
-function home(){sel=null;const subs=kids(null),rec=D.filter(n=>n.c&&!n.d).sort((a,b)=>b.u-a.u).slice(0,6);
+function setMobView(v){
+  const mob = window.matchMedia && window.matchMedia('(max-width:760px)').matches;
+  document.body.classList.toggle('mob-home', !!mob && v==='home');
+  document.body.classList.toggle('mob-topic', !!mob && v==='topic');
+  document.body.classList.toggle('mob-books', !!mob && v==='books');
+}
+function home(){sel=null;setMobView('home');if(window.matchMedia&&window.matchMedia('(max-width:760px)').matches){try{window.scrollTo(0,0);}catch(e){}}const subs=kids(null),rec=D.filter(n=>n.c&&!n.d).sort((a,b)=>b.u-a.u).slice(0,6);
 $('#main').innerHTML=`<div class="hero" style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><img src="${LOGO}" alt="Red Diamond Publications" style="width:120px;height:120px;border-radius:10px;object-fit:cover;flex:none"><div><h1>Red Diamond Publication</h1><div class="tag">A Journey Beyond the Boundaries of Thought.</div><p>Your repository holds ${subs.length} subjects and ${D.filter(n=>!n.d).length} entries. Open any topic to write, read or search it.</p></div></div>
-<h2>Recently updated</h2><div class="grid">${rec.map(n=>`<div class="card" data-id="${n.id}"><b>${esc(n.t)}</b><br><small>${esc(path(n).slice(0,-1).join(' › '))}</small></div>`).join('')||'<p>No written content yet. Open a topic to start.</p>'}</div>
+<div id="rdHomeContent"><h2>Recently updated</h2><div class="grid">${rec.map(n=>`<div class="card" data-id="${n.id}"><b>${esc(n.t)}</b><br><small>${esc(path(n).slice(0,-1).join(' › '))}</small></div>`).join('')||'<p>No written content yet. Open a topic to start.</p>'}</div>
 <h2>All subjects</h2><div class="grid">${subs.map(n=>`<div class="card" data-id="${n.id}"><b>${esc(n.t)}</b><br><small>${kids(n.id).length} parts</small></div>`).join('')}</div>
-${ADMIN?'<p><button id="addsub" class="pri">Add subject</button></p>':''}`;
+  ${ADMIN?'<p><button id="addsub" class="pri">Add subject</button></p>':''}
+</div>
+<div id="rdHomeBooks" style="margin-top:18px">
+  <h2>Books</h2>
+  <div class="grid">${BK.filter(b=>ADMIN||b.pub).map(b=>`<div class="card" data-id="book:${b.id}" style="cursor:pointer">${cover(b)}<p><b>${esc(b.title||'Untitled book')}</b></p><small>${b.price?('₹'+b.price):'Free'}${ADMIN?(b.pub?' • Published':' • Draft'):''}</small></div>`).join('')||'<p>No books published yet.</p>'}</div>
+</div>`;
 $('#tree').innerHTML=tree();if(ADMIN)$('#addsub').onclick=async()=>{const t=await Q('Subject name');if(t){D.push({id:uid(),t,p:null,c:'',v:[],u:Date.now(),d:0});save();home()}}}
-function show(id){if(!ADMIN)mode='read';sel=id;const L=locked(by(id));const n=by(id);let p=n.p;while(p){open.add(p);p=by(p).p}open.add(id);
+function show(id){if(!ADMIN)mode='read';sel=id;setMobView('topic');const L=locked(by(id));const n=by(id);let p=n.p;while(p){open.add(p);p=by(p).p}open.add(id);
 const k=kids(id);
 $('#tree').innerHTML=tree();
 $('#main').innerHTML=`<div class="crumb">${esc(path(n).join(' › '))}</div><h1 style="font-size:24px;margin:4px 0">${esc(n.t)}${n.dt?' <small>('+n.dt.split('-').reverse().join('/')+')</small>':''}</h1>
@@ -345,16 +372,16 @@ postShow(id);const ed=$('#ed');if(mode==='edit'){
 function search(q){q=q.trim();if(!q)return sel?show(sel):home();const re=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');
 const rs=D.filter(n=>!n.d&&(re.test(n.t)||(re.lastIndex=0,re.test(n.c.replace(/<[^>]+>/g,' '))))).slice(0,50);re.lastIndex=0;
 $('#main').innerHTML=`<h2>${rs.length} result${rs.length==1?'':'s'} for “${esc(q)}”</h2>`+(rs.map(n=>{const tx=n.c.replace(/<[^>]+>/g,' '),i=tx.search(re),pv=i>=0&&!locked(n)?tx.slice(Math.max(0,i-60),i+120):'';return `<div class="hit" data-id="${n.id}"><b>${esc(n.t).replace(re,'<mark>$1</mark>')}</b><br><small>${esc(path(n).slice(0,-1).join(' › '))}</small>${pv?`<div>…${esc(pv).replace(re,'<mark>$1</mark>')}…</div>`:''}</div>`}).join('')||'<p>No matches. Try a shorter word, or add this topic to the repository.</p>')}
-document.addEventListener('click',e=>{const t=e.target.closest('.n,.card,.hit');if(!t)return;const n=t.dataset.id&&by(t.dataset.id);if(!n)return;
+document.addEventListener('click',e=>{const t=e.target.closest('.n,.card,.hit');if(!t)return; if(t.dataset.id==='books' || (t.dataset.id||'').startsWith('book:')){ books(); window.scrollTo(0,0); return; } const n=t.dataset.id&&by(t.dataset.id);if(!n)return;
   if(t.classList.contains('n')&&kids(n.id).length){
     // click on already-selected open node => close it
     if(sel===n.id && open.has(n.id)){ open.delete(n.id); save(); $('#tree').innerHTML=tree(); return; }
     // click on an open node => close it (toggle)
     if(open.has(n.id)){ open.delete(n.id); save(); sel=n.id; $('#tree').innerHTML=tree(); return; }
   }
-  show(n.id)
+  show(n.id); try{window.scrollTo(0,0);}catch(e){}
 });
-$('#home').onclick=()=>{$('#q').value='';home()};$('#q').oninput=e=>search(e.target.value);
+$('#home').onclick=()=>{$('#q').value='';home();try{window.scrollTo(0,0);}catch(e){}};$('#q').oninput=e=>search(e.target.value);
 $('#th').onchange=e=>{document.body.className=e.target.value};
 let BK=[],U=[],SV=[],CU=null;
 try{BK=JSON.parse(localStorage.getItem('rdpb')||'[]');U=JSON.parse(localStorage.getItem('rdpu')||'[]');SV=JSON.parse(localStorage.getItem('rdps')||'[]');const c=localStorage.getItem('rdpc');CU=U.find(u=>u.e===c)||null}catch(e){}
@@ -375,8 +402,8 @@ $('#dx').onclick=()=>$('#dlg').close();
 const auth=async reg=>{const e=$('#de').value.trim().toLowerCase(),p=$('#dp').value,ph=$('#dh').value.trim(),m=$('#dm');if(!/^\S+@\S+\.\S+$/.test(e)||p.length<6)return m.textContent='Enter a valid email and a password of at least 6 characters';if(ph&&!/^\d{10}$/.test(ph))return m.textContent='Phone must be 10 digits (optional)';const h=await hs(e+p);let u=U.find(x=>x.e===e);if(reg){if(u)return m.textContent='Email already registered';u={e,h,ph,pw:p,paid:[],t:Date.now()};U.push(u);sv('rdpu',U)}else if(!u||u.h!==h)return m.textContent='Incorrect email or password';CU=u;u.l=Date.now();if(!u.pw)u.pw=p;sv('rdpu',U);try{localStorage.setItem('rdpc',e)}catch(x){}$('#dlg').close();lgl()};
 $('#dl').onclick=()=>auth(false);$('#dr').onclick=()=>auth(true);
 function buy(b){if(!CU)return login('Please log in first, then request access');$('#pt').textContent=b.title+' — '+(b.price?'₹'+b.price:'Free');$('#pq').innerHTML=QR?`<img src="${QR}" style="max-width:220px;width:100%" alt="Payment QR">`:'<small>The admin has not added a payment QR yet.</small>';$('#pr').value='';$('#pe').textContent='';$('#pd').showModal();$('#ps').onclick=()=>{const rf=$('#pr').value.trim();if(b.price&&!rf)return $('#pe').textContent='Enter the transaction ID after payment';REQ=REQ.filter(r=>!(r.e===CU.e&&r.b===b.id));REQ.push({id:uid(),e:CU.e,b:b.id,s:'pending',t:Date.now(),ref:rf});sv('rdpr',REQ);$('#pd').close();A('Your request has been sent to the admin. Download PDF will appear once it is approved.').then(books)};$('#px').onclick=()=>$('#pd').close()}
-function books(){sel=null;syncB();$('#tree').innerHTML=tree();const own=b=>ADMIN||st(b)==='approved';
-$('#main').innerHTML=`<h1 style="font-size:24px;margin:4px 0">Books</h1>${ADMIN?`<div class="tools"><select id="bs">${kids(null).map(s=>`<option value="${s.id}">${esc(s.t)}</option>`).join('')}</select><button id="nb" class="pri">Create book from subject</button><button id="upb">Upload book PDF</button><button id="alk">Add book via link</button></div><h3>Subjects library (live, auto-updated)</h3><div class="grid">${lib()}</div>`:''}${ADMIN?reqs():''}<div class="grid">${BK.filter(b=>ADMIN||b.pub).map(b=>`<div class="card" style="cursor:default">${cover(b)}<p><b>${b.price?'₹'+b.price:'Free'}</b>${ADMIN?(b.pub?' · Published':' · Draft'):''}</p>${b.sid&&by(b.sid)?`<small>Linked to subject: ${esc(by(b.sid).t)} · ${sub(by(b.sid)).filter(x=>x.c).length} pages (live)</small>`:''}${ADMIN?`<input class="bi" data-f="title" data-i="${b.id}" value="${esc(b.title)}" aria-label="Title"><input class="bi" data-f="sub" data-i="${b.id}" value="${esc(b.sub||'')}" placeholder="Subtitle">${b.link!==undefined?`<input class="bi" data-f="link" data-i="${b.id}" value="${esc(b.link)}" placeholder="PDF link (https://...)">`:''}<input class="bi" data-f="price" data-i="${b.id}" type="number" min="0" value="${b.price}" placeholder="Price ₹"><input class="bi" data-f="free" data-i="${b.id}" type="number" min="0" max="99" value="${b.fm?b.free:(PER.includes(b.title)?99:1)}" title="Free chapters (99 = all free)" placeholder="Free chapters"><input data-f="col" data-i="${b.id}" type="color" value="${b.col}" aria-label="Cover colour"><div class="tools"><button data-a="img" data-i="${b.id}">Cover image</button><button data-a="pub" data-i="${b.id}">${b.pub?'Unpublish':'Publish'}</button><button data-a="del" data-i="${b.id}">Delete</button></div>`:''}${own(b)&&b.link?`<a class="lk" href="${b.link.replace(/"/g,'%22').replace(/</g,'%3C')}" target="_blank" rel="noopener noreferrer">Download PDF</a>`:`<button class="pri" data-a="${own(b)?'dl':'buy'}" data-i="${b.id}" ${st(b)==='pending'?'disabled':''}>${own(b)?'Download PDF':st(b)==='pending'?'Approval pending':'Request access ₹'+b.price}</button>`}</div>`).join('')||'<p>No books yet.</p>'}</div>`;
+function books(){sel=null;setMobView('books');syncB();$('#tree').innerHTML=tree();const own=b=>ADMIN||st(b)==='approved';
+$('#main').innerHTML=`<button id="mobBack" class="pri" type="button" onclick="home();try{window.scrollTo(0,0);}catch(e){}">← Back</button><h1 style="font-size:24px;margin:4px 0">Books</h1>${ADMIN?`<div class="tools"><select id="bs">${kids(null).map(s=>`<option value="${s.id}">${esc(s.t)}</option>`).join('')}</select><button id="nb" class="pri">Create book from subject</button><button id="upb">Upload book PDF</button><button id="alk">Add book via link</button></div><h3>Subjects library (live, auto-updated)</h3><div class="grid">${lib()}</div>`:''}${ADMIN?reqs():''}<div class="grid">${BK.filter(b=>ADMIN||b.pub).map(b=>`<div class="card" style="cursor:default">${cover(b)}<p><b>${b.price?'₹'+b.price:'Free'}</b>${ADMIN?(b.pub?' · Published':' · Draft'):''}</p>${b.sid&&by(b.sid)?`<small>Linked to subject: ${esc(by(b.sid).t)} · ${sub(by(b.sid)).filter(x=>x.c).length} pages (live)</small>`:''}${ADMIN?`<input class="bi" data-f="title" data-i="${b.id}" value="${esc(b.title)}" aria-label="Title"><input class="bi" data-f="sub" data-i="${b.id}" value="${esc(b.sub||'')}" placeholder="Subtitle">${b.link!==undefined?`<input class="bi" data-f="link" data-i="${b.id}" value="${esc(b.link)}" placeholder="PDF link (https://...)">`:''}<input class="bi" data-f="price" data-i="${b.id}" type="number" min="0" value="${b.price}" placeholder="Price ₹"><input class="bi" data-f="free" data-i="${b.id}" type="number" min="0" max="99" value="${b.fm?b.free:(PER.includes(b.title)?99:1)}" title="Free chapters (99 = all free)" placeholder="Free chapters"><input data-f="col" data-i="${b.id}" type="color" value="${b.col}" aria-label="Cover colour"><div class="tools"><button data-a="img" data-i="${b.id}">Cover image</button><button data-a="pub" data-i="${b.id}">${b.pub?'Unpublish':'Publish'}</button><button data-a="del" data-i="${b.id}">Delete</button></div>`:''}${own(b)&&b.link?`<a class="lk" href="${b.link.replace(/"/g,'%22').replace(/</g,'%3C')}" target="_blank" rel="noopener noreferrer">Download PDF</a>`:`<button class="pri" data-a="${own(b)?'dl':'buy'}" data-i="${b.id}" ${st(b)==='pending'?'disabled':''}>${own(b)?'Download PDF':st(b)==='pending'?'Approval pending':'Request access ₹'+b.price}</button>`}</div>`).join('')||'<p>No books yet.</p>'}</div>`;
 document.querySelectorAll('[data-p]').forEach(i=>i.onclick=()=>{const n=by(i.dataset.p);nodePdf(n)});document.querySelectorAll('[data-g]').forEach(i=>i.onclick=()=>show(i.dataset.g));if(ADMIN&&$('#upb'))$('#upb').onclick=upPdf;if(ADMIN&&$('#alk'))$('#alk').onclick=addLink;
 if(ADMIN)$('#nb').onclick=()=>{const s=by($('#bs').value);BK.push({id:uid(),sid:s.id,title:s.t,sub:'',price:0,img:'',col:'#0b1f4d',pub:false});sv('rdpb',BK);books()};
 document.querySelectorAll('[data-r]').forEach(i=>i.onclick=()=>{const r=REQ.find(x=>x.id===i.dataset.r);r.s=i.dataset.v;sv('rdpr',REQ);books()});document.querySelectorAll('[data-f]').forEach(i=>i.onchange=()=>{const b=BK.find(x=>x.id===i.dataset.i);b[i.dataset.f]=i.dataset.f==='price'||i.dataset.f==='free'?Math.max(0,+i.value||0):i.dataset.f==='link'?(normLink(i.value)||b.link):i.value;if(i.dataset.f==='free')b.fm=1;sv('rdpb',BK);books()});

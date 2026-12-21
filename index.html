@@ -2650,7 +2650,11 @@ function toggleFieldPass(btn, inputId) {
 }
 
 document.querySelectorAll('.overlay').forEach(o => {
-  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+  o.addEventListener('click', e => {
+    if (e.target !== o) return;
+    if (o.id === 'noticeModal') { try { suppCloseNoticePopup(); } catch (err) { o.classList.remove('open'); } return; }
+    o.classList.remove('open');
+  });
 });
 
 // - PAGE SYSTEM -
@@ -7857,10 +7861,10 @@ function suppMarkAllNoticesRead() {
   toast('All notifications marked as read', 'success');
 }
 function suppSessionPopped(key) {
-  try { return sessionStorage.getItem(key) === '1'; } catch (e) { return false; }
+  try { return localStorage.getItem(key) === '1'; } catch (e) { return false; }
 }
 function suppSessionMark(key) {
-  try { sessionStorage.setItem(key, '1'); } catch (e) {}
+  try { localStorage.setItem(key, '1'); } catch (e) {}
 }
 function suppShowNoticePopup() {
   try { suppUpdateNotifBadge(); } catch (e) {}
@@ -7882,7 +7886,7 @@ function suppShowNoticePopup() {
   }
 }
 function suppCloseNoticePopup() {
-  if (suppCurrentPop) suppMarkNoticesRead(suppCurrentPop);
+  // Popup should show only once. Keep the notification unread so student can read it later in Notifications.
   suppCurrentPop = null;
   closeOverlay('noticeModal');
 }
