@@ -1164,7 +1164,7 @@ body{background:var(--bg);color:var(--t1)}
       </div>
       <div id="uvFileInfo" style="margin-top:.5rem"></div>
     </div>
-    <div class="f"><label>OR paste video link</label><input type="text" id="uvUrl" oninput="checkVideoUrlInput()" placeholder="Paste video link here..." autocomplete="off">
+    <div class="f"><label>OR paste YouTube / Video link</label><input type="text" id="uvUrl" oninput="checkVideoUrlInput()" placeholder="https://youtu.be/xxxxxxxxxxx  or  https://youtube.com/watch?v=..." autocomplete="off">
       <div id="uvUrlHint"></div>
     </div>
     <div class="f"><label>Access Type</label><select id="uvAccess">
@@ -1396,6 +1396,25 @@ body{background:var(--bg);color:var(--t1)}
   <div class="sec" id="examSec">
     <div class="sec-hd"><div class="sec-title">Choose Your Exam</div><div class="sec-sub">Select to enter your dashboard</div></div>
     <div class="exam-grid" id="examGrid"></div>
+        <div class="card" id="partnerAppCard" onclick="openPartnerApp()" role="button" tabindex="0" style="margin-top:1.25rem;padding:0;overflow:hidden;border:1px solid #c81e2f;cursor:pointer">
+      <div style="background:linear-gradient(135deg,#c8102e,#8f0e1f);color:#fff;padding:1.2rem 1.25rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+        <div style="display:flex;align-items:flex-start;gap:1rem">
+          <div style="width:62px;height:62px;border-radius:16px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid rgba(255,255,255,.25);overflow:hidden">
+            <img id="partnerAppLogoImg" src="red-diamond-logo.png" alt="Red Diamond logo" style="width:100%;height:100%;object-fit:cover;display:block">
+          </div>
+          <div>
+            <div style="font-size:1.28rem;font-weight:900;letter-spacing:.03em;line-height:1.1;color:#fff">RED DIAMOND PUBLICATIONS</div>
+            <div style="margin-top:.35rem;font-size:.88rem;font-weight:600;color:rgba(255,255,255,.96);line-height:1.45">A Journey Beyond the Boundaries of Thought.</div>
+            <div id="partnerAppCount" style="margin-top:.55rem;font-size:.8rem;color:rgba(255,255,255,.92);line-height:1.55">Your repository holds live subjects and live entries. Open any topic to write, read or search it.</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
+          <span style="font-size:.76rem;color:rgba(255,255,255,.88);font-weight:600">Books & study materials</span>
+          <span class="btn btn-sm" style="background:#fff;color:#a30f22;border:none;font-weight:800;pointer-events:none">Open App</span>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="sec" id="featSec">
     <div class="sec-hd"><div class="sec-title">Platform Features</div></div>
@@ -2723,24 +2742,12 @@ function nkRestoreView() {
         else if (nav.sec && nav.sec !== 's-home') sNav(nav.sec, nav.sub || undefined);
         CLOUD.resyncOwn();
       } else if (user && studentSessionActive(user) && nav.page) {
-        // Restore only safe pages. Test/result screens are transient and can appear blank on refresh.
-        if (nav.page === 'page-test' || nav.page === 'page-result') {
-          APP.user = user; APP.role = 'student';
-          const exams = getExams();
-          APP.currentExam = exams.find(e => e.id === (nav.examId || user.exam)) || exams[0];
-          enterStudentDash();
-          CLOUD.resyncOwn();
-        } else {
-          APP.user = user; APP.role = 'student';
-          const exams = getExams();
-          APP.currentExam = exams.find(e => e.id === (nav.examId || user.exam)) || exams[0];
-          showPage(nav.page);
-        }
+        APP.user = user; APP.role = 'student';
+        const exams = getExams();
+        APP.currentExam = exams.find(e => e.id === (nav.examId || user.exam)) || exams[0];
+        showPage(nav.page);
       } else if (nav.page === 'page-adminGate') {
         showPage('page-adminGate');
-      } else if (nav.page === 'page-test' || nav.page === 'page-result') {
-        // Not signed in but last view was transient: fall back to landing.
-        showPage('page-land');
       }
     }
   } catch (e) {
@@ -4110,10 +4117,10 @@ function checkVideoUrlInput() {
   if (!val) { el.innerHTML = ''; return; }
   const yt = parseYouTube(val);
   if (yt) {
-    el.innerHTML = `<div class="uv-hint ok">✅ Video link detected - students will watch it inside your app.<br>
-      <span>Make sure the video link allows playback in apps, otherwise it will not play.</span></div>`;
+    el.innerHTML = `<div class="uv-hint ok">✅ YouTube ${yt.id ? 'video' : 'playlist'} detected - students will watch it inside your app.<br>
+      <span>Set this video's visibility on YouTube to <strong>Unlisted</strong> (not Private) and keep <strong>Allow embedding</strong> on, otherwise it will not play.</span></div>`;
   } else if (/youtu/i.test(val)) {
-    el.innerHTML = `<div class="uv-hint bad">⚠️ This does not look like a valid video link. Please paste the full video link.</div>`;
+    el.innerHTML = `<div class="uv-hint bad">⚠️ This does not look like a full YouTube video link. Copy it from YouTube -> Share -> Copy link.</div>`;
   } else if (/^https?:\/\//i.test(val)) {
     el.innerHTML = `<div class="uv-hint ok"> Direct video link detected (works for .mp4 / .webm files).</div>`;
   } else {
@@ -5509,7 +5516,7 @@ function renderAVideos(el) {
                 <td>${v.subject || '-'}${v.subSubject ? ' › ' + v.subSubject : ''}</td>
                 <td>${v.batch || '-'}</td>
                 <td>${v.duration || '-'}</td>
-                <td><span class="tag ${v.isYoutube ? 'tag-red' : 'tag-green'}">${v.isYoutube ? 'Video Link' : 'Upload'}</span></td>
+                <td><span class="tag ${v.isYoutube ? 'tag-red' : 'tag-green'}">${v.isYoutube ? 'YouTube' : 'Upload'}</span></td>
                 <td>${v.isPaid ? '<span class="tag tag-gold"> Paid</span>' : '<span class="tag tag-green">Free</span>'}</td>
                 <td>
                   ${v.url ? `<button class="btn btn-green btn-xs" onclick="previewVid('${v.id}')">Preview</button>` : ''}
@@ -5578,10 +5585,10 @@ async function saveVideo() {
   const batches = (db.get('batches') || {})[examId] || [];
   const batch = batches.find(b => b.id === batchId);
 
-  if (!urlInput && !_vidFileObj) { toast('Paste a video link or choose a video file', 'error'); return; }
+  if (!urlInput && !_vidFileObj) { toast('Paste a YouTube link or choose a video file', 'error'); return; }
   const yt = _vidFileObj ? null : parseYouTube(urlInput); // a chosen file wins over a pasted link
   if (urlInput && !yt && !_vidFileObj) {
-    if (/youtu/i.test(urlInput)) { toast('That video link is not valid. Please paste the full video link.', 'error'); return; }
+    if (/youtu/i.test(urlInput)) { toast('That YouTube link is not valid. Copy it from YouTube -> Share -> Copy link.', 'error'); return; }
     if (!/^https?:\/\//i.test(urlInput)) { toast('Paste a link that starts with https://', 'error'); return; }
   }
   const isYoutube = !!yt;
@@ -5612,7 +5619,7 @@ async function saveVideo() {
   if (_vidFileUrl) URL.revokeObjectURL(_vidFileUrl);
   _vidFileUrl = ''; _vidFileObj = null;
   closeOverlay('uploadVidModal');
-  toast(isYoutube ? 'Video added - students can watch it in the app!' : 'Video uploaded to cloud!', 'success');
+  toast(isYoutube ? 'YouTube video added - students can watch it in the app!' : 'Video uploaded to cloud!', 'success');
   renderAVideos(document.getElementById('adminMain'));
 }
 
@@ -6450,6 +6457,157 @@ function saveLogoLetters() {
   applyLogo();
   toast('Logo text updated!', 'success');
 }
+
+function getPartnerAppUrl() {
+  const v = (db.get('partnerAppUrl') || '').trim();
+  return v || '/red-diamond-publication.html';
+}
+const DEFAULT_RD_LOGO = 'red-diamond-logo.png';
+function getPartnerAppLogo() {
+  const v = (db.get('partnerAppLogo') || '').trim();
+  return v || DEFAULT_RD_LOGO;
+}
+function updatePartnerAppCount() {
+  const el = document.getElementById('partnerAppCount');
+  if (!el) return;
+  try {
+    const raw = localStorage.getItem('rdp1');
+    const data = raw ? JSON.parse(raw) : null;
+    const items = Array.isArray(data) ? data : [];
+    const subjects = items.filter(x => x && !x.p).length;
+    const entries = items.filter(x => x && x.p).length;
+    if (items.length) {
+      el.textContent = 'Your repository holds ' + subjects + ' subjects and ' + entries + ' entries. Open any topic to write, read or search it.';
+      return;
+    }
+  } catch(e) {}
+  el.textContent = 'Your repository holds live subjects and live entries. Open any topic to write, read or search it.';
+}
+function applyPartnerAppSettings() {
+  const inp = document.getElementById('partnerAppUrlInput');
+  if (inp) inp.value = getPartnerAppUrl();
+  const logoInp = document.getElementById('partnerAppLogoInput');
+  if (logoInp && !logoInp.dataset.touched) logoInp.value = db.get('partnerAppLogo') || '';
+  const img = document.getElementById('partnerAppLogoImg');
+  if (img) img.src = getPartnerAppLogo();
+  const prev = document.getElementById('partnerAppLogoPreview');
+  if (prev) prev.src = getPartnerAppLogo();
+  updatePartnerAppCount();
+}
+function savePartnerAppUrl() {
+  const inp = document.getElementById('partnerAppUrlInput');
+  const v = (inp ? inp.value : '').trim() || '/red-diamond-publication.html';
+  db.set('partnerAppUrl', v);
+  toast('App link saved.', 'success');
+  applyPartnerAppSettings();
+}
+function savePartnerAppLogo() {
+  const inp = document.getElementById('partnerAppLogoInput');
+  const v = (inp ? inp.value : '').trim();
+  if (v) db.set('partnerAppLogo', v); else db.del('partnerAppLogo');
+  toast('Red Diamond logo saved.', 'success');
+  applyPartnerAppSettings();
+}
+function handlePartnerLogoFile(input) {
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const inp = document.getElementById('partnerAppLogoInput');
+    if (inp) { inp.value = e.target.result; inp.dataset.touched = '1'; }
+    const prev = document.getElementById('partnerAppLogoPreview');
+    if (prev) prev.src = e.target.result;
+    toast('Logo selected. Click Save Logo.', 'info');
+  };
+  reader.readAsDataURL(file);
+}
+let _partnerAppFile = null;
+function handlePartnerAppFile(input){
+  _partnerAppFile = (input && input.files && input.files[0]) ? input.files[0] : null;
+  const st = document.getElementById('partnerAppFileStatus');
+  if(st) st.textContent = _partnerAppFile ? ('Selected: ' + _partnerAppFile.name) : '';
+}
+async function uploadPartnerAppFile(){
+  const file = _partnerAppFile || (document.getElementById('partnerAppFile') && document.getElementById('partnerAppFile').files[0]);
+  if(!file){ toast('Select a Red Diamond HTML file first', 'error'); return; }
+  const st = document.getElementById('partnerAppFileStatus');
+  if(st) st.textContent = 'Uploading...';
+  try {
+    const name = (file.name || 'red-diamond.html').replace(/[^a-zA-Z0-9._-]/g,'_');
+    const res = await fetch('/api/blob-upload?folder=files&name=' + encodeURIComponent(name), {
+      method:'POST',
+      headers: { 'content-type': file.type || 'text/html', 'x-nk-token': (window.NK_SYNC_TOKEN || localStorage.getItem('nkge3_syncToken') || '') },
+      body: file
+    });
+    if(!res.ok){
+      const t = await res.text().catch(()=> '');
+      throw new Error('Upload failed ('+res.status+') ' + t);
+    }
+    const data = await res.json().catch(()=>({}));
+    const url = (data && (data.url || data.path)) ? (data.url || data.path) : '/red-diamond-publication.html';
+    db.set('partnerAppUrl', url);
+    applyPartnerAppSettings();
+    toast('Red Diamond file uploaded. App link updated.', 'success');
+    if(st) st.textContent = 'Uploaded: ' + url;
+  } catch(e) {
+    // fallback: use project file path (works after deploy when file is in repo)
+    db.set('partnerAppUrl', '/red-diamond-publication.html');
+    applyPartnerAppSettings();
+    if(st) st.textContent = 'Direct upload unavailable. The Red Diamond file in project (/red-diamond-publication.html) will be used after deploy.';
+    toast('Using project Red Diamond file (/red-diamond-publication.html). Deploy to apply.', 'info');
+  }
+}
+async function sha256Hex(text){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text)));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function syncPartnerLoginFromNK() {
+  try {
+    if (!APP.user || APP.role !== 'student' || !APP.user.email) return;
+    const email = String(APP.user.email).trim().toLowerCase();
+    const pass = String(APP.user.pass || '');
+    const phone = String(APP.user.phone || '');
+    let users = [];
+    try { users = JSON.parse(localStorage.getItem('rdpu') || '[]'); } catch (e) { users = []; }
+    if (!Array.isArray(users)) users = [];
+    let u = users.find(x => x && String(x.e||'').toLowerCase() === email);
+    const h = pass ? await sha256Hex(email + pass) : (u && u.h) || '';
+    if (!u) { u = { e: email, h, ph: phone, pw: pass, paid: [], t: Date.now(), l: Date.now() }; users.push(u); }
+    else { u.h = h || u.h; if (phone) u.ph = phone; if (pass) u.pw = pass; u.l = Date.now(); }
+    localStorage.setItem('rdpu', JSON.stringify(users));
+    localStorage.setItem('rdpc', email);
+  } catch (e) { console.warn('Partner login sync failed', e); }
+}
+async function syncNKLoginFromPartner() {
+  try {
+    if (APP.user) return;
+    const email = String(localStorage.getItem('rdpc') || '').trim().toLowerCase();
+    if (!email) return;
+    let users = [];
+    try { users = JSON.parse(localStorage.getItem('rdpu') || '[]'); } catch (e) { users = []; }
+    const u = Array.isArray(users) ? users.find(x => x && String(x.e||'').toLowerCase() === email) : null;
+    if (!u) return;
+    const students = db.get('students') || [];
+    const s = students.find(x => x && String(x.email||'').toLowerCase() === email);
+    if (s) {
+      APP.user = s; APP.role = 'student';
+      nkSaveSession(s.id);
+    }
+  } catch (e) { console.warn('NK login sync from partner failed', e); }
+}
+function openPartnerApp() {
+  const url = getPartnerAppUrl();
+  try { syncPartnerLoginFromNK(); } catch(e) {}
+  try {
+    if (APP.user && APP.role === 'student') {
+      const payload = { email: String(APP.user.email||'').toLowerCase(), name: APP.user.name || APP.user.firstName || '', phone: APP.user.phone || '', exam: APP.user.exam || '', ts: Date.now() };
+      localStorage.setItem('nk_partner_sso', JSON.stringify(payload));
+      localStorage.setItem('nkge3_rd_sso', JSON.stringify(payload));
+    }
+  } catch (e) {}
+  window.location.href = url;
+}
+
 let _dangerUnlocked = false;
 function unlockDangerZone() {
   const pass = (((document.getElementById('dangerPass') && document.getElementById('dangerPass').value) || '')).trim();
@@ -6758,7 +6916,7 @@ IDB.open().catch(()=>{});
 async function saveVideoOffline(vidId) {
   const vids = db.get('videos') || [];
   const v = vids.find(x => x.id === vidId);
-  if (!v || !v.url || v.isYoutube) { toast('This video cannot be saved offline', 'error'); return; }
+  if (!v || !v.url || v.isYoutube) { toast('YouTube videos cannot be saved offline', 'error'); return; }
   if (!IDB.db) { toast('Offline storage not available', 'error'); return; }
   toast('Saving for offline viewing', 'info');
   try {
@@ -6908,6 +7066,38 @@ function renderAPayments(el) {
           <div class="f"><label>Course Access</label></div>
           <div style="font-size:.74rem;color:var(--t2);line-height:1.7">Access is course-wise. When a student gets access to a course, they can use all videos, PDFs, tests and MCQs included in that course.<br><span style="color:var(--t3)">Set the course fee in Batches / Courses.</span></div>
         </div>
+
+        <div style="margin-top:1rem;border-top:1px solid var(--b1);padding-top:1rem">
+          <div class="f"><label>Red Diamond Publication App Link</label>
+            <input type="url" id="partnerAppUrlInput" placeholder="https://... or /red-diamond-publication.html">
+          </div>
+          <div style="font-size:.72rem;color:var(--t3);margin:-.2rem 0 .7rem">This app opens when a student clicks the Red Diamond Publication card on the home page. You can replace this link later from admin panel.</div>
+          <button class="btn btn-p btn-sm" onclick="savePartnerAppUrl()">Save App Link</button>
+        </div>
+
+ <div style="margin-top:1rem;border-top:1px solid var(--b1);padding-top:1rem">
+ <div class="f"><label>Red Diamond Publication Logo</label>
+ <input type="text" id="partnerAppLogoInput" placeholder="Logo URL or leave blank to use default uploaded logo">
+ </div>
+ <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin:-.2rem 0 .7rem">
+   <img id="partnerAppLogoPreview" src="red-diamond-logo.png" alt="Red Diamond logo preview" style="width:56px;height:56px;object-fit:cover;border-radius:12px;border:1px solid var(--b1);background:#fff">
+   <input type="file" id="partnerAppLogoFile" accept="image/*" onchange="handlePartnerLogoFile(this)" style="max-width:260px">
+ </div>
+ <div style="font-size:.72rem;color:var(--t3);margin:-.2rem 0 .7rem">This logo appears in the NK Global Education Red Diamond card. You can upload a new logo or paste a logo URL.</div>
+ <button class="btn btn-p btn-sm" onclick="savePartnerAppLogo()">Save Logo</button>
+ </div>
+
+ <div style="margin-top:1rem;border-top:1px solid var(--b1);padding-top:1rem">
+ <div class="f"><label>Red Diamond Publication HTML File</label>
+ <input type="file" id="partnerAppFile" accept=".html,text/html" onchange="handlePartnerAppFile(this)" style="max-width:320px">
+ </div>
+ <div style="font-size:.72rem;color:var(--t3);margin:-.2rem 0 .7rem">Upload a Red Diamond HTML file here (admin use). This saves/uploads the file for the Red Diamond app link used by NK Global Education.</div>
+ <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+ <button class="btn btn-p btn-sm" onclick="uploadPartnerAppFile()">Upload Red Diamond File</button>
+ <a class="btn btn-g btn-sm" href="/red-diamond.html" target="_blank" rel="noopener">Open red-diamond.html</a>
+ </div>
+ <div id="partnerAppFileStatus" style="font-size:.72rem;color:var(--t2);margin-top:.5rem"></div>
+ </div>
       </div>
       <div class="card">
         <div class="card-t"> Payment Stats</div>
