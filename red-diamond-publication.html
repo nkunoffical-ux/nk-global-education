@@ -65,7 +65,7 @@ main{flex:1;overflow:auto;padding:12px 16px}
 <img id="hlogo" alt="Red Diamond Publications" style="width:50px;height:50px;border-radius:8px;object-fit:cover;flex:none">
 <span><b>RED DIAMOND</b><small>PUBLICATION</small></span></div>
 <input id="q" type="search" placeholder="Search any subject, topic or word" aria-label="Global search">
-<select id="th" aria-label="Reading theme"><option value="">Classic White</option><option value="th-blue">Light Rose</option><option value="th-cream">Cream Paper</option><option value="th-dark">Dark Ruby</option></select><select id="ht" aria-label="Heading colours"></select><button id="bk">Books</button><button id="sv">My Saved</button><button id="lg"></button><button id="ap" style="display:none">Admin panel</button><button id="role"></button>
+<select id="th" aria-label="Reading theme"><option value="">Classic White</option><option value="th-blue">Light Rose</option><option value="th-cream">Cream Paper</option><option value="th-dark">Dark Ruby</option></select><select id="ht" aria-label="Heading colours"></select><span id="rdCloud" style="font-size:10px;color:#166534;white-space:nowrap;margin-left:8px">Cloud: connecting…</span><button id="bk">Books</button><button id="sv">My Saved</button><button id="lg"></button><button id="ap" style="display:none">Admin panel</button><button id="role"></button>
 </header>
 <div id="app"><nav id="tree" aria-label="Repository"></nav><main id="main"></main></div>
 <div id="busy" style="display:none;position:fixed;inset:0;z-index:99;background:#000b;color:#fff;align-items:center;justify-content:center;font-size:18px;text-align:center;padding:20px"></div>
@@ -99,8 +99,112 @@ const GDP='<h2>Meaning of GDP</h2><p>Gross Domestic Product measures the total m
 let D,open=new Set(),sel=null,mode='read',tm,ADMIN=false,FS=14,CF={y:'',m:''},PEN={on:false,tool:'sel',col:'#d4202f',w:4},AN={};
 const COLS=['#d4202f','#1b4fbf','#111111','#ffeb3b','#4caf50','#ff4081','#ff9800'],MN='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const uid=()=>Math.random().toString(36).slice(2,9);
-function load(){try{const s=localStorage.getItem('rdp1');if(s)return JSON.parse(s)}catch(e){}return null}
-function save(){try{localStorage.setItem('rdp1',JSON.stringify(D));return true}catch(e){console.warn('RD save failed',e);try{const st=document.getElementById('st');if(st){st.textContent='Storage full: save failed';st.style.color='#b91c1c';}}catch(_){}return false}}
+const RD_CLOUD = {
+  token: 'ae79b342d3c29bbbd6e90c597596987c6b18c8d69e0519af',
+  api: (typeof location !== 'undefined' && location.protocol === 'file:') ? 'https://nk-global-education.vercel.app' : '',
+  KEYS: ['rdp1', 'rdpa', 'rdpb', 'rdpu', 'rdps', 'rdpr', 'rdpp', 'rdpq'],
+  mem: {}, pending: {}, timer: null, booting: true, online: false,
+  setStatus(text, color) {
+    let el = document.getElementById('rdCloud');
+    if (!el) {
+      el = document.createElement('span');
+      el.id = 'rdCloud';
+      el.style.cssText = 'font-size:10px;white-space:nowrap;margin-left:8px';
+      const h = document.querySelector('header');
+      if (h) h.appendChild(el);
+    }
+    el.textContent = text;
+    el.style.color = color || '';
+  },
+  async fetchState() {
+    const res = await fetch(this.api + '/api/state', { headers: { 'x-nk-token': this.token }, cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    this.mem = Object.assign({}, data.state || {});
+    return this.mem;
+  },
+  async push(updates) {
+    const res = await fetch(this.api + '/api/state', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-nk-token': this.token },
+      body: JSON.stringify({ updates })
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  },
+  save(key, value) {
+    this.mem[key] = value;
+    if (this.booting) return true;
+    this.pending[key] = value;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.flush(), 350);
+    this.setStatus('Cloud: saving…', '#f59e0b');
+    return true;
+  },
+  async flush() {
+    const updates = this.pending;
+    this.pending = {};
+    const keys = Object.keys(updates);
+    if (!keys.length) return;
+    try {
+      await this.push(updates);
+      this.online = true;
+      this.setStatus('Cloud: saved', '#166534');
+    } catch (e) {
+      Object.keys(updates).forEach(k => {
+        if (!Object.prototype.hasOwnProperty.call(this.pending, k)) this.pending[k] = updates[k];
+      });
+      this.online = false;
+      this.setStatus('Cloud: retrying (' + ((e && e.message) || 'error') + ')', '#b91c1c');
+    }
+  },
+  async upload(file, folder) {
+    if (!file) throw new Error('No file selected');
+    const res = await fetch(this.api + '/api/blob-upload?folder=' + encodeURIComponent(folder || 'images') + '&name=' + encodeURIComponent(file.name || 'file'), {
+      method: 'POST',
+      headers: { 'x-nk-token': this.token, 'content-type': file.type || 'application/octet-stream' },
+      body: file
+    });
+    if (!res.ok) {
+      let message = 'HTTP ' + res.status;
+      try { const d = await res.json(); if (d && d.error) message = d.error; } catch (e) {}
+      throw new Error(message);
+    }
+    const data = await res.json();
+    if (!data || !data.url) throw new Error('Upload failed');
+    return data.url;
+  }
+};
+window.RD_CLOUD = RD_CLOUD;
+function load(){ return RD_CLOUD.mem.rdp1 || null }
+function save(){ return RD_CLOUD.save('rdp1', D) }
+async function shrinkImage(file, maxWidth) {
+  const dataUrl = await new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+  const img = await new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = reject;
+    im.src = dataUrl;
+  });
+  const scale = Math.min(1, (maxWidth || 900) / (img.width || 1));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(img.width * scale));
+  canvas.height = Math.max(1, Math.round(img.height * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const png = /image\/(png|webp|gif)/.test(file.type);
+  const blob = png
+    ? await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
+    : await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.82));
+  return blob || file;
+}
 function seed(){const N=[];const add=(t,p)=>{const n={id:uid(),t,p,c:'',v:[],u:Date.now(),d:0};N.push(n);return n};
 const go=(arr,p)=>{if(typeof arr==='string')arr.split('|').forEach(x=>add(x,p));else arr.forEach(a=>typeof a==='string'?add(a,p):go2(a,p))};
 const go2=(a,p)=>{const n=add(a[0],p);typeof a[1]==='string'?a[1].split('|').forEach(x=>add(x,n.id)):a[1].forEach(b=>typeof b==='string'?b.split('|').forEach(x=>add(x,n.id)):go2(b,n.id))};
@@ -191,8 +295,8 @@ const EXTRA=[
 function promote(){const ca=D.find(x=>x.p===null&&x.t==='Current Affairs');['Daily Current Affairs','Weekly Current Affairs','Monthly Current Affairs','Yearly Current Affairs'].forEach(t=>{const n=ca&&D.find(x=>x.p===ca.id&&x.t===t&&!x.d);if(n)n.p=null})}
 function merge(){EXTRA.forEach(([p,l])=>{let par=null;p.split('/').forEach(s=>{let n=D.find(x=>x.p===par&&x.t===s);if(!n){n={id:uid(),t:s,p:par,c:'',v:[],u:Date.now(),d:0};D.push(n)}par=n.id});l.split('|').filter(Boolean).forEach(t=>{if(!D.some(x=>x.p===par&&x.t===t))D.push({id:uid(),t,p:par,c:'',v:[],u:Date.now(),d:0})})})}
 D=load()||seed();
-try{if(localStorage.getItem('rdpv')!=='5'){promote();merge();save();localStorage.setItem('rdpv','5')}AN=JSON.parse(localStorage.getItem('rdpa')||'{}')}catch(e){}
-const saveA=()=>{try{localStorage.setItem('rdpa',JSON.stringify(AN))}catch(e){}};
+AN={};
+const saveA=()=>RD_CLOUD.save('rdpa',AN);
 const isCA=n=>{const r=path(n)[0];return r==='Current Affairs'||/^(Daily|Weekly|Monthly|Yearly) Current Affairs$/.test(r)};
 const caBar=()=>`<div class="tools hint">Date: <select id="fy"><option value="">All years</option>${[2024,2025,2026,2027,2028].map(y=>`<option ${CF.y==y?'selected':''}>${y}</option>`).join('')}</select><select id="fm2"><option value="">All months</option>${MN.map((m,i)=>`<option value="${i+1}" ${CF.m==i+1?'selected':''}>${m}</option>`).join('')}</select></div>`;
 const kk=(n,k)=>{
@@ -281,12 +385,13 @@ $('#tree').innerHTML=tree();if(ADMIN)$('#addsub').onclick=async()=>{const t=awai
 function show(id){if(!ADMIN)mode='read';sel=id;setMobView('topic');const L=locked(by(id));const n=by(id);let p=n.p;while(p){open.add(p);p=by(p).p}open.add(id);
 const k=kids(id);
 $('#tree').innerHTML=tree();
-$('#main').innerHTML=`<div class="crumb">${esc(path(n).join(' › '))}</div><h1 style="font-size:24px;margin:4px 0">${esc(n.t)}${n.dt?' <small>('+n.dt.split('-').reverse().join('/')+')</small>':''}</h1>
+$('#main').innerHTML=`<button id="mobBack" class="pri" type="button">Back</button><div class="crumb">${esc(path(n).join(' › '))}</div><h1 style="font-size:24px;margin:4px 0">${esc(n.t)}${n.dt?' <small>('+n.dt.split('-').reverse().join('/')+')</small>':''}</h1>
 <div class="tools"><button class="adm" id="m">${mode==='read'?'Edit':'Read'}</button><button class="adm" id="add">Add child</button>${isCA(n)?'<button class="adm" id="addd">Add dated entry</button>':''}${n.t==='Yearly Current Affairs'?'<button class="adm" id="caYearAll">Add yearly from all CA</button>':''}<button class="adm" id="ren">Rename</button><button class="adm" id="up">Move up</button><button class="adm" id="del">Delete</button><button class="adm" id="acc" title="Click: Auto, Paid, Free">Access: ${n.ac==='paid'?'Paid':n.ac==='free'?'Free':'Auto ('+(isPaidNode(n)?'Paid':'Free')+')'}</button><button class="adm" id="hist">Versions (${n.v.length})</button><button id="print">Print</button><button id="pdf" class="${paid(broot(n))?'':'adm'}">Save PDF</button><button id="fm">A−</button><button id="fp">A+</button></div>
 <div class="tools hint">${false?`<button data-t="pen">Pen</button><button data-t="hl">Highlighter</button><button data-t="er">Eraser</button>${COLS.map(c=>`<button data-k="${c}" style="background:${c};width:26px;height:26px;padding:0" aria-label="Colour ${c}"></button>`).join('')}<select id="pw"><option value="2">Thin</option><option value="4">Medium</option><option value="7">Thick</option></select><button id="un">Undo</button><button id="cl">Clear</button><button id="sa">Save my copy</button>`:''}</div>
 ${mode==='edit'?`<div class="tools" id="etools"><button data-c="bold" class="et"><b>B</b></button><button data-c="italic" class="et"><i>I</i></button><button data-c="underline" class="et"><u>U</u></button><button data-b="h2" class="et">Heading</button><button data-b="h3" class="et">Subheading</button><button data-b="p" class="et">Normal text</button><button data-c="insertUnorderedList" class="et">List</button><button data-h="fact" class="et">Fact box</button><button data-h="def" class="et">Definition</button><button data-h="exam" class="et">Exam point</button><button data-h="ex" class="et">Example</button><button data-h="exc" class="et">Exception</button><button data-h="fm" class="et">Formula</button><button id="bxu" title="Remove the box around the selection">Remove box</button><label>Box colour <input type="color" id="bxc" value="#fff7c2"></label><span style="width:1px;height:22px;background:var(--line);display:inline-block"></span><label>Page <select id="pfmt"><option value="full">Full page</option><option value="two">Half left / half right</option></select></label><button id="img">Add image</button><span id="st"></span></div>`:''}
 <div id="wrap"><div id="ed" ${mode==='edit'?'contenteditable="true"':''}>${L?lockMsg(n):n.c||'<p style="opacity:.6">No content yet.</p>'}</div><canvas id="cb"></canvas><canvas id="cv"></canvas></div>
 ${isCA(n)?caBar():''}${k.length?`<h3>Inside this section</h3><div class="grid">${kk(n,k).map(c=>`<div class="card" data-id="${c.id}"><b>${lk(c)?'🔒 ':''}${esc(c.t)}</b>${c.dt?'<br><small>'+c.dt.split('-').reverse().join('/')+'</small>':''}</div>`).join('')}</div>`:''}`;
+const _mb=$('#mobBack'); if(_mb) _mb.onclick=()=>{ if(n.p) show(n.p); else home(); try{window.scrollTo(0,0);}catch(e){} };
 $('#m').onclick=()=>{mode=mode==='read'?'edit':'read';show(id)};
 $('#add').onclick=async()=>{const t=await Q('Name of new child under “'+n.t+'”');if(t){D.push({id:uid(),t,p:id,c:'',v:[],u:Date.now(),d:0});save();show(id)}};
 $('#ren').onclick=async()=>{const t=await Q('New name',n.t);if(t){n.t=t;save();show(id)}};
@@ -384,13 +489,12 @@ document.addEventListener('click',e=>{const t=e.target.closest('.n,.card,.hit');
 $('#home').onclick=()=>{$('#q').value='';home();try{window.scrollTo(0,0);}catch(e){}};$('#q').oninput=e=>search(e.target.value);
 $('#th').onchange=e=>{document.body.className=e.target.value};
 let BK=[],U=[],SV=[],CU=null;
-try{BK=JSON.parse(localStorage.getItem('rdpb')||'[]');U=JSON.parse(localStorage.getItem('rdpu')||'[]');SV=JSON.parse(localStorage.getItem('rdps')||'[]');const c=localStorage.getItem('rdpc');CU=U.find(u=>u.e===c)||null}catch(e){}
-const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){A('Storage is full. Please use a smaller image.')}};
+const sv=(k,v)=>{ if(RD_CLOUD.KEYS.indexOf(k)>=0) return RD_CLOUD.save(k,v); try{localStorage.setItem(k,JSON.stringify(v))}catch(e){A('Storage is full. Please use a smaller image.')} };
 const hs=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const HT={Ruby:['#7a0f1c','#fdeced','#a5111f','#d4202f'],Navy:['#0b1f4d','#e8f0fc','#1b4fbf','#3f73d6'],Maroon:['#7a1020','#fbe9ec','#9c1a2e','#d4202f'],Forest:['#0f4d2e','#e6f4ea','#1c7a47','#4caf50'],Charcoal:['#2b2b2b','#eeeeee','#333333','#888888'],Purple:['#3d1f6d','#f0e9fb','#5b2da6','#8e5be0'],Teal:['#0b4f58','#e1f4f6','#0e7c8a','#2bb5c4']};
 const aht=k=>{const t=HT[k]||HT.Navy,r=document.documentElement.style;r.setProperty('--h2',t[0]);r.setProperty('--h3b',t[1]);r.setProperty('--h3f',t[2]);r.setProperty('--h3l',t[3])};
 $('#ht').innerHTML=Object.keys(HT).map(k=>`<option value="${k}">Headings: ${k}</option>`).join('');let hk='Ruby';try{hk=localStorage.getItem('rdph')||'Ruby'}catch(e){}$('#ht').value=hk;aht(hk);$('#ht').onchange=e=>{aht(e.target.value);try{localStorage.setItem('rdph',e.target.value)}catch(x){}};
-function pick(cb,mw=900){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,mw/im.width),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.8))};im.src=r.result};r.readAsDataURL(i.files[0])};i.click()}
+function pick(cb,mw=900){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const b=await shrinkImage(f,mw);const u=await RD_CLOUD.upload(b,'images');cb(u)}catch(e){A('Cloud image upload failed: '+((e&&e.message)||'error'))}};i.click()}
 const cover=b=>`<div style="width:100%;aspect-ratio:3/4;background:${b.col==='#0b1f4d'?'#7a0f1c':b.col};color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:14px;border-bottom:4px solid #b8923a;border-radius:3px"><div class="serif" style="font-size:11px;letter-spacing:.2em">RED DIAMOND PUBLICATION</div>${b.img?`<img src="${b.img}" style="width:100%;max-height:48%;object-fit:cover;border-radius:2px">`:''}<div><div class="serif" style="font-size:20px;font-weight:700">${esc(b.title)}</div><div style="opacity:.85;font-size:13px">${esc(b.sub||'')}</div></div></div>`;
 const has=n=>n.c||(n.im&&n.im.length)||kids(n.id).some(has);
 const chap=(n,d)=>kids(n.id).filter(has).map(c=>{const h=d>1?'h3':'h2';return `<${h} style="${d==1?'page-break-before:always':''}">${esc(c.t)}</${h}>${c.c}${chap(c,d+1)}`}).join('');
@@ -403,24 +507,25 @@ const auth=async reg=>{const e=$('#de').value.trim().toLowerCase(),p=$('#dp').va
 $('#dl').onclick=()=>auth(false);$('#dr').onclick=()=>auth(true);
 function buy(b){if(!CU)return login('Please log in first, then request access');$('#pt').textContent=b.title+' — '+(b.price?'₹'+b.price:'Free');$('#pq').innerHTML=QR?`<img src="${QR}" style="max-width:220px;width:100%" alt="Payment QR">`:'<small>The admin has not added a payment QR yet.</small>';$('#pr').value='';$('#pe').textContent='';$('#pd').showModal();$('#ps').onclick=()=>{const rf=$('#pr').value.trim();if(b.price&&!rf)return $('#pe').textContent='Enter the transaction ID after payment';REQ=REQ.filter(r=>!(r.e===CU.e&&r.b===b.id));REQ.push({id:uid(),e:CU.e,b:b.id,s:'pending',t:Date.now(),ref:rf});sv('rdpr',REQ);$('#pd').close();A('Your request has been sent to the admin. Download PDF will appear once it is approved.').then(books)};$('#px').onclick=()=>$('#pd').close()}
 function books(){sel=null;setMobView('books');syncB();$('#tree').innerHTML=tree();const own=b=>ADMIN||st(b)==='approved';
-$('#main').innerHTML=`<button id="mobBack" class="pri" type="button" onclick="home();try{window.scrollTo(0,0);}catch(e){}">← Back</button><h1 style="font-size:24px;margin:4px 0">Books</h1>${ADMIN?`<div class="tools"><select id="bs">${kids(null).map(s=>`<option value="${s.id}">${esc(s.t)}</option>`).join('')}</select><button id="nb" class="pri">Create book from subject</button><button id="upb">Upload book PDF</button><button id="alk">Add book via link</button></div><h3>Subjects library (live, auto-updated)</h3><div class="grid">${lib()}</div>`:''}${ADMIN?reqs():''}<div class="grid">${BK.filter(b=>ADMIN||b.pub).map(b=>`<div class="card" style="cursor:default">${cover(b)}<p><b>${b.price?'₹'+b.price:'Free'}</b>${ADMIN?(b.pub?' · Published':' · Draft'):''}</p>${b.sid&&by(b.sid)?`<small>Linked to subject: ${esc(by(b.sid).t)} · ${sub(by(b.sid)).filter(x=>x.c).length} pages (live)</small>`:''}${ADMIN?`<input class="bi" data-f="title" data-i="${b.id}" value="${esc(b.title)}" aria-label="Title"><input class="bi" data-f="sub" data-i="${b.id}" value="${esc(b.sub||'')}" placeholder="Subtitle">${b.link!==undefined?`<input class="bi" data-f="link" data-i="${b.id}" value="${esc(b.link)}" placeholder="PDF link (https://...)">`:''}<input class="bi" data-f="price" data-i="${b.id}" type="number" min="0" value="${b.price}" placeholder="Price ₹"><input class="bi" data-f="free" data-i="${b.id}" type="number" min="0" max="99" value="${b.fm?b.free:(PER.includes(b.title)?99:1)}" title="Free chapters (99 = all free)" placeholder="Free chapters"><input data-f="col" data-i="${b.id}" type="color" value="${b.col}" aria-label="Cover colour"><div class="tools"><button data-a="img" data-i="${b.id}">Cover image</button><button data-a="pub" data-i="${b.id}">${b.pub?'Unpublish':'Publish'}</button><button data-a="del" data-i="${b.id}">Delete</button></div>`:''}${own(b)&&b.link?`<a class="lk" href="${b.link.replace(/"/g,'%22').replace(/</g,'%3C')}" target="_blank" rel="noopener noreferrer">Download PDF</a>`:`<button class="pri" data-a="${own(b)?'dl':'buy'}" data-i="${b.id}" ${st(b)==='pending'?'disabled':''}>${own(b)?'Download PDF':st(b)==='pending'?'Approval pending':'Request access ₹'+b.price}</button>`}</div>`).join('')||'<p>No books yet.</p>'}</div>`;
+$('#main').innerHTML=`<button id="mobBack" class="pri" type="button">Back</button><h1 style="font-size:24px;margin:4px 0">Books</h1>${ADMIN?`<div class="tools"><select id="bs">${kids(null).map(s=>`<option value="${s.id}">${esc(s.t)}</option>`).join('')}</select><button id="nb" class="pri">Create book from subject</button><button id="upb">Upload book PDF</button><button id="alk">Add book via link</button></div><h3>Subjects library (live, auto-updated)</h3><div class="grid">${lib()}</div>`:''}${ADMIN?reqs():''}<div class="grid">${BK.filter(b=>ADMIN||b.pub).map(b=>`<div class="card" style="cursor:default">${cover(b)}<p><b>${b.price?'₹'+b.price:'Free'}</b>${ADMIN?(b.pub?' · Published':' · Draft'):''}</p>${b.sid&&by(b.sid)?`<small>Linked to subject: ${esc(by(b.sid).t)} · ${sub(by(b.sid)).filter(x=>x.c).length} pages (live)</small>`:''}${ADMIN?`<input class="bi" data-f="title" data-i="${b.id}" value="${esc(b.title)}" aria-label="Title"><input class="bi" data-f="sub" data-i="${b.id}" value="${esc(b.sub||'')}" placeholder="Subtitle">${b.link!==undefined?`<input class="bi" data-f="link" data-i="${b.id}" value="${esc(b.link)}" placeholder="PDF link (https://...)">`:''}<input class="bi" data-f="price" data-i="${b.id}" type="number" min="0" value="${b.price}" placeholder="Price ₹"><input class="bi" data-f="free" data-i="${b.id}" type="number" min="0" max="99" value="${b.fm?b.free:(PER.includes(b.title)?99:1)}" title="Free chapters (99 = all free)" placeholder="Free chapters"><input data-f="col" data-i="${b.id}" type="color" value="${b.col}" aria-label="Cover colour"><div class="tools"><button data-a="img" data-i="${b.id}">Cover image</button><button data-a="pub" data-i="${b.id}">${b.pub?'Unpublish':'Publish'}</button><button data-a="del" data-i="${b.id}">Delete</button></div>`:''}${own(b)&&b.link?`<a class="lk" href="${b.link.replace(/"/g,'%22').replace(/</g,'%3C')}" target="_blank" rel="noopener noreferrer">Download PDF</a>`:`<button class="pri" data-a="${own(b)?'dl':'buy'}" data-i="${b.id}" ${st(b)==='pending'?'disabled':''}>${own(b)?'Download PDF':st(b)==='pending'?'Approval pending':'Request access ₹'+b.price}</button>`}</div>`).join('')||'<p>No books yet.</p>'}</div>`;
 document.querySelectorAll('[data-p]').forEach(i=>i.onclick=()=>{const n=by(i.dataset.p);nodePdf(n)});document.querySelectorAll('[data-g]').forEach(i=>i.onclick=()=>show(i.dataset.g));if(ADMIN&&$('#upb'))$('#upb').onclick=upPdf;if(ADMIN&&$('#alk'))$('#alk').onclick=addLink;
+const _mb=$('#mobBack'); if(_mb) _mb.onclick=()=>{home();try{window.scrollTo(0,0);}catch(e){}};
 if(ADMIN)$('#nb').onclick=()=>{const s=by($('#bs').value);BK.push({id:uid(),sid:s.id,title:s.t,sub:'',price:0,img:'',col:'#0b1f4d',pub:false});sv('rdpb',BK);books()};
 document.querySelectorAll('[data-r]').forEach(i=>i.onclick=()=>{const r=REQ.find(x=>x.id===i.dataset.r);r.s=i.dataset.v;sv('rdpr',REQ);books()});document.querySelectorAll('[data-f]').forEach(i=>i.onchange=()=>{const b=BK.find(x=>x.id===i.dataset.i);b[i.dataset.f]=i.dataset.f==='price'||i.dataset.f==='free'?Math.max(0,+i.value||0):i.dataset.f==='link'?(normLink(i.value)||b.link):i.value;if(i.dataset.f==='free')b.fm=1;sv('rdpb',BK);books()});
 document.querySelectorAll('[data-a]').forEach(i=>i.onclick=()=>{const b=BK.find(x=>x.id===i.dataset.i),a=i.dataset.a;if(a==='img')pick(f=>{b.img=f;sv('rdpb',BK);books()},600);else if(a==='pub'){b.pub=!b.pub;sv('rdpb',BK);books()}else if(a==='del'){C('Delete this book?').then(y=>{if(y){BK=BK.filter(x=>x!==b);sv('rdpb',BK);books()}})}else if(a==='dl')dl(b);else buy(b)})}
 function saved(){sel=null;const me=CU?CU.e:'guest',L=SV.filter(s=>s.u===me);$('#tree').innerHTML=tree();$('#main').innerHTML=`<h1 style="font-size:24px;margin:4px 0">My Saved</h1><p>Your own highlighted copies. The original content is never changed.</p>${L.map(s=>`<div class="card" style="cursor:default"><b>${esc(s.name)}</b><br><small>${esc(path(by(s.nid)).join(' › '))} · ${new Date(s.t).toLocaleDateString()}</small><div class="tools"><button data-o="${s.id}">Open</button><button data-x="${s.id}">Delete</button></div></div>`).join('')||'<p>Nothing saved yet. Mark up a topic with the Pen / Highlighter, then click “Save my copy”.</p>'}`;
 document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const s=SV.find(x=>x.id===b.dataset.o);AN[s.nid]=JSON.parse(JSON.stringify(s.p));saveA();show(s.nid)});
 document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{SV=SV.filter(x=>x.id!==b.dataset.x);sv('rdps',SV);saved()})}
-let REQ=[];try{REQ=JSON.parse(localStorage.getItem('rdpr')||'[]')}catch(e){}
+let REQ=[];
 const dq=(m,d,k)=>new Promise(r=>{const g=$('#qd'),i=$('#qi'),p=k==='p'||k==='w';$('#qm').textContent=m;i.type=k==='w'?'password':'text';i.value=d||'';i.style.display=p?'':'none';$('#qc').style.display=k==='a'?'none':'';const f=v=>{g.close();r(v)};$('#qo').onclick=()=>f(p?i.value:true);$('#qc').onclick=()=>f(p?null:false);i.onkeydown=e=>{if(e.key==='Enter')$('#qo').click()};g.oncancel=e=>{e.preventDefault();f(p?null:false)};g.showModal();if(p)i.focus()});
 const Q=(m,d)=>dq(m,d,'p'),C=m=>dq(m,'','c'),A=m=>dq(m,'','a');
 async function savePdf(el,name){let d=null;try{d=await claude.use('downloads')}catch(e){}if(!d)return A('Saving is not available here. Please open the page in a browser.');let bl;try{bl=await html2pdf().set({margin:8,html2canvas:{scale:1.5},jsPDF:{format:'a4'},pagebreak:{mode:['css','legacy']}}).from(el).outputPdf('blob')}catch(e){return A('There was a problem creating the PDF.')}try{await d.save({filename:(name.replace(/[^\w\- ]/g,'').trim()||'download')+'.pdf',data:bl})}catch(e){if(!e||e.code!=='declined')A('The PDF could not be saved ('+((e&&e.code)||'error')+')')}}
 const st=b=>CU&&(REQ.find(r=>r.e===CU.e&&r.b===b.id)||{}).s;
 const reqs=()=>{const L=REQ.slice().sort((a,b)=>b.t-a.t);return `<h3>Access requests (${L.filter(r=>r.s==='pending').length} pending)</h3>${L.map(r=>{const b=BK.find(x=>x.id===r.b);return b?`<div class="hit" style="cursor:default"><b>${esc(r.e)}</b> → ${esc(b.title)} <small>[${r.s}] ${new Date(r.t).toLocaleDateString()}${r.ref?' · Ref: '+esc(r.ref):''}</small> <button data-r="${r.id}" data-v="approved">Approve</button><button data-r="${r.id}" data-v="rejected">${r.s==='approved'?'Revoke':'Reject'}</button></div>`:''}).join('')||'<p>No requests yet.</p>'}`};
 new MutationObserver(()=>{document.body.dataset.v=$('#cv')&&mode==='read'?'topic':'';const ipE=$('#ip');if(ipE&&!$('#fl'))ipE.style.display='none'}).observe($('#main'),{childList:true});
-let QR='';try{QR=localStorage.getItem('rdpq')||''}catch(e){}
+let QR='';
 function fileImg(f,cb,mw=900){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,mw/im.width),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.82))};im.src=r.result};r.readAsDataURL(f)}
-async function imgIns(f){let u=null;try{const as=await claude.use('assets');if(as){const d=await new Promise(r=>fileImg(f,r,1100));const bl=await (await fetch(d)).blob();u=(await as.upload(bl)).url}}catch(e){}if(!u)u=await new Promise(r=>fileImg(f,r));$('#ed').focus();document.execCommand('insertHTML',false,'<img src="'+u+'" style="max-width:100%"><br>')}
+async function imgIns(f){let u;try{u=await RD_CLOUD.upload(await shrinkImage(f,1100),'images')}catch(e){return A('Cloud image upload failed: '+((e&&e.message)||'error'))}$('#ed').focus();document.execCommand('insertHTML',false,'<img src="'+u+'" style="max-width:100%"><br>')}
 function imgTools(){const ed=$('#ed'),w=$('#wrap');let cur=null;const mk=(i,h)=>{const e=document.createElement('div');e.id=i;e.innerHTML=h||'';w.appendChild(e);return e};
 const sb=mk('sb'),bar=mk('ib','<button data-s="-">Smaller</button><button data-s="+">Bigger</button><button data-al="left">Left</button><button data-al="center">Center</button><button data-al="right">Right</button><button data-al="fl">Image left, text wraps</button><button data-al="fr">Image right, text wraps</button><button data-s="x">Delete</button>'),rz=mk('rz');rz.title='Drag to resize';
 const pos=()=>{const on=!!cur&&document.body.contains(cur);[bar,sb,rz].forEach(x=>x.style.display=on?'block':'none');if(!on)return;bar.style.display='flex';const a=cur.getBoundingClientRect(),b=w.getBoundingClientRect();sb.style.left=(a.left-b.left)+'px';sb.style.top=(a.top-b.top)+'px';sb.style.width=a.width+'px';sb.style.height=a.height+'px';bar.style.left=(a.left-b.left)+'px';bar.style.top=Math.max(0,a.top-b.top-36)+'px';rz.style.left=(a.right-b.left-14)+'px';rz.style.top=(a.bottom-b.top-14)+'px'};
@@ -530,13 +635,13 @@ host.remove();const bl=pdf.output('blob');busy();await A('Your PDF is ready ('+p
 function normLink(s){let u;try{u=new URL(String(s).trim())}catch(e){return null}if(u.protocol!=='https:')return null;const h=u.hostname,p=u.pathname;if(h==='drive.google.com'){const m=p.match(/\/file\/d\/([\w-]+)/),id=m?m[1]:u.searchParams.get('id');if(id)return 'https://drive.google.com/uc?export=download&id='+id}if(h==='github.com'&&p.indexOf('/blob/')>0)return 'https://raw.githubusercontent.com'+p.replace('/blob/','/');if(h.endsWith('dropbox.com')){u.searchParams.set('dl','1');return u.toString()}return u.toString()}
 function addLink(){$('#ln').value='';$('#lu').value='';$('#le').textContent='';$('#ld').showModal();$('#lx').onclick=()=>$('#ld').close();$('#lo').onclick=()=>{const t=$('#ln').value.trim(),u=normLink($('#lu').value);if(!t)return $('#le').textContent='Enter the book title';if(!u)return $('#le').textContent='Enter a valid https:// link';BK.push({id:uid(),link:u,title:t,sub:'',price:0,img:'',col:'#7a0f1c',pub:false});sv('rdpb',BK);$('#ld').close();books()}}
 async function dlFile(b){let d=null;try{d=await claude.use('downloads')}catch(e){}if(!d)return A('Saving is not available here. Please open the page in a browser.');try{const bl=await (await fetch(b.pdf)).blob();await d.save({filename:(b.title.replace(/[^\w\- ]/g,'').trim()||'book')+'.pdf',data:bl})}catch(e){if(!e||e.code!=='declined')A('Download failed')}}
-async function upPdf(){const i=document.createElement('input');i.type='file';i.accept='application/pdf';i.onchange=async()=>{const f=i.files[0];if(!f)return;let u=null;try{const as=await claude.use('assets');if(as)u=(await as.upload(f)).url}catch(e){}if(!u){if(f.size>1500000)return A('PDF upload is not available here (no storage permission). Try a PDF smaller than 1.5 MB.');u=await new Promise(r=>{const x=new FileReader();x.onload=()=>r(x.result);x.readAsDataURL(f)})}BK.push({id:uid(),pdf:u,title:f.name.replace(/\.pdf$/i,''),sub:'',price:0,img:'',col:'#0b1f4d',pub:false});sv('rdpb',BK);books()};i.click()}
+async function upPdf(){const i=document.createElement('input');i.type='file';i.accept='application/pdf';i.onchange=async()=>{const f=i.files[0];if(!f)return;if(f.size>4300000)return A('PDF is larger than 4 MB. Add it by Google Drive/GitHub link instead.');let u;try{u=await RD_CLOUD.upload(f,'pdfs')}catch(e){return A('Cloud PDF upload failed: '+((e&&e.message)||'error'))}BK.push({id:uid(),pdf:u,title:f.name.replace(/\.pdf$/i,''),sub:'',price:0,img:'',col:'#0b1f4d',pub:false});sv('rdpb',BK);books()};i.click()}
 function admin(){sel=null;$('#tree').innerHTML=tree();const pend=REQ.filter(r=>r.s==='pending').length,ok=REQ.filter(r=>r.s==='approved').length,subj=kids(null).filter(has).length;
 $('#main').innerHTML=`<h1 style="font-size:24px;margin:4px 0">Admin panel</h1><div class="grid"><div class="card" style="cursor:default"><b>${U.length}</b><br><small>Registered students</small></div><div class="card" style="cursor:default"><b>${pend}</b><br><small>Pending approvals</small></div><div class="card" style="cursor:default"><b>${ok}</b><br><small>Approved downloads</small></div><div class="card" style="cursor:default"><b>${subj}/${kids(null).length}</b><br><small>Subjects with content</small></div></div>${reqs()}<h3>Registered students</h3><div style="overflow-x:auto"><table class="tb"><tr><th>Email</th><th>Phone</th><th>Joined</th><th>Last login</th><th>Approved</th><th>Pending</th><th>Password</th></tr>${U.map(u=>`<tr><td>${esc(u.e)}</td><td>${esc(u.ph||'-')}</td><td>${u.t?new Date(u.t).toLocaleDateString():'-'}</td><td>${u.l?new Date(u.l).toLocaleString():'-'}</td><td>${REQ.filter(r=>r.e===u.e&&r.s==='approved').length}</td><td>${REQ.filter(r=>r.e===u.e&&r.s==='pending').length}</td><td><button data-sp="${esc(u.e)}">Show password</button></td></tr>`).join('')||'<tr><td colspan="6">No students have registered yet.</td></tr>'}</table></div><h3>PDF page settings</h3><div class="tools"><label>Page size <select id="pgs">${['a4','a5','letter'].map(v=>`<option value="${v}" ${PSET.size===v?'selected':''}>${v.toUpperCase()}</option>`).join('')}</select></label><label>Page border <select id="pgb">${['none','thin','thick','double'].map(v=>`<option value="${v}" ${PSET.border===v?'selected':''}>${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select></label><label>Border colour <input id="pgc" type="color" value="${PSET.color}"></label></div><p><small>Applies to every PDF created from this browser.</small></p><h3>Payment QR</h3>${QR?`<img src="${QR}" style="max-width:180px" alt="QR">`:'<p>No QR has been added yet.</p>'}<div class="tools"><button id="qr" class="pri">${QR?'Change':'Upload'} QR image</button>${QR?'<button id="qx">Remove QR</button>':''}</div>`;
 document.querySelectorAll('[data-r]').forEach(i=>i.onclick=()=>{const r=REQ.find(x=>x.id===i.dataset.r);r.s=i.dataset.v;sv('rdpr',REQ);admin()});
 document.querySelectorAll('[data-sp]').forEach(i=>i.onclick=()=>{const u=U.find(x=>x.e===i.dataset.sp);A('Student: '+u.e+'\nPassword: '+(u.pw||'(not saved yet — it will appear here after the student logs in once)'))});
-if($('#pgs')){const spg=()=>{PSET={size:$('#pgs').value,border:$('#pgb').value,color:$('#pgc').value};try{localStorage.setItem('rdpp',JSON.stringify(PSET))}catch(e){}};['pgs','pgb','pgc'].forEach(k=>$('#'+k).onchange=spg)}
-$('#qr').onclick=()=>pick(f=>{QR=f;try{localStorage.setItem('rdpq',f)}catch(e){}admin()},500);if($('#qx'))$('#qx').onclick=()=>{QR='';try{localStorage.removeItem('rdpq')}catch(e){}admin()}}
+if($('#pgs')){const spg=()=>{PSET={size:$('#pgs').value,border:$('#pgb').value,color:$('#pgc').value};sv('rdpp',PSET)};['pgs','pgb','pgc'].forEach(k=>$('#'+k).onchange=spg)}
+$('#qr').onclick=()=>pick(f=>{QR=f;sv('rdpq',QR);admin()},500);if($('#qx'))$('#qx').onclick=()=>{QR='';sv('rdpq',QR);admin()}}
 const svg=d=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 const IC={sel:svg('<path d="M5 3l14 8-6 2-3 6z"/>'),pen:svg('<path d="M3 21l3-1L18 8l-2-2L4 18z"/><path d="M14 6l4 4"/>'),hl:svg('<path d="M14 4l6 6-8 8H6v-6z"/><path d="M3 21h9"/>'),ul:svg('<path d="M6 4v7a6 6 0 0012 0V4"/><path d="M4 21h16"/>'),tc:svg('<path d="M6 16l6-12 6 12M8.5 11h7"/><path d="M4 21h16" stroke-width="4"/>'),er:svg('<path d="M8 20H4l-1-1a2 2 0 010-3L14 5a2 2 0 013 0l3 3a2 2 0 010 3L11 20H8z"/><path d="M7 11l6 6"/>'),un:svg('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>'),cl:svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'),sv:svg('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h7V4M8 20v-6h8v6"/>')};
 const subjOf=n=>{while(n.p)n=by(n.p);return n};
@@ -590,7 +695,7 @@ function cleanPaste(html){
 /*ENDCP*/
 let FSEL=null;
 const PGS={a4:[794,1123,210,297],a5:[559,794,148,210],letter:[816,1056,215.9,279.4]};
-let PSET={size:'a4',border:'none',color:'#a5111f'};try{Object.assign(PSET,JSON.parse(localStorage.getItem('rdpp')||'{}'))}catch(e){}
+let PSET={size:'a4',border:'none',color:'#a5111f'};
 function fileImgA(f,cb,mw){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,mw/im.width),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d'),png=/image\/(png|webp|gif)/.test(f.type);if(!png){x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height)}x.drawImage(im,0,0,c.width,c.height);cb(png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.88))};im.src=r.result};r.readAsDataURL(f)}
 const styleFree=(im,m,ed)=>{const s=im.style;s.position='absolute';s.left=m.x+'%';s.top=m.y+'px';s.width=m.w+'%';s.height='auto';s.boxSizing='border-box';s.zIndex=m.z==='back'?0:3;s.border=(m.bs==='none'||!m.bw)?'none':m.bw+'px '+m.bs+' '+m.bc;s.borderRadius=m.br+'px';s.pointerEvents=ed?'auto':'none';s.cursor=ed?'move':'';s.touchAction=ed?'none':''};
 function posSel(id){const w=$('#wrap'),im=document.querySelector('#fl img[data-id="'+id+'"]'),fs=$('#fs'),fz=$('#fz');if(!w||!im||!fs||!fz)return;const a=im.getBoundingClientRect(),b=w.getBoundingClientRect();fs.style.cssText='left:'+(a.left-b.left)+'px;top:'+(a.top-b.top)+'px;width:'+a.width+'px;height:'+a.height+'px';fz.style.left=(a.right-b.left-8)+'px';fz.style.top=(a.bottom-b.top-8)+'px';const fx=$('#fx');if(fx){fx.style.left=(a.right-b.left-12)+'px';fx.style.top=(a.top-b.top-12)+'px'}}
@@ -619,7 +724,7 @@ function fStart(e,n,m,im){e.preventDefault();if(FSEL!==m.id)freeSel(n,m.id);cons
 function renderFree(id){const n=by(id),w=$('#wrap');if(!w||!n)return;const old=$('#fl');if(old)old.remove();const fl=document.createElement('div');fl.id='fl';w.appendChild(fl);const ed=ADMIN&&mode==='edit';
  (n.im||[]).forEach(m=>{const im=document.createElement('img');im.className='fi';im.src=m.src;im.alt='';im.draggable=false;im.dataset.id=m.id;styleFree(im,m,ed);if(ed)im.onpointerdown=e=>fStart(e,n,m,im);fl.appendChild(im)});
  if(ed){$('#ed').addEventListener('pointerdown',()=>{if(FSEL)freeSel(n,null)});freeSel(n,FSEL&&(n.im||[]).some(x=>x.id===FSEL)?FSEL:null)}else freeSel(n,null)}
-async function freeIns(f,x,y){const n=by(sel);if(!n||!f)return;let u=null;try{const as=await claude.use('assets');if(as){const d=await new Promise(r=>fileImgA(f,r,1400));u=(await as.upload(await (await fetch(d)).blob())).url}}catch(e){}if(!u)u=await new Promise(r=>fileImgA(f,r,1100));
+async function freeIns(f,x,y){const n=by(sel);if(!n||!f)return;let u;try{u=await RD_CLOUD.upload(await shrinkImage(f,1400),'images')}catch(e){return A('Cloud image upload failed: '+((e&&e.message)||'error'))}
  const w=$('#wrap').getBoundingClientRect(),mn=$('#main').getBoundingClientRect(),top=Math.max(0,mn.top-w.top+20);
  const m={id:uid(),src:u,x:x==null?10:Math.max(0,Math.min(70,x)),y:y==null?top:Math.max(0,y),w:30,z:'front',bw:0,bs:'solid',bc:'#a5111f',br:0};
  (n.im=n.im||[]).push(m);save();FSEL=m.id;renderFree(sel)}
@@ -673,7 +778,78 @@ $('#hlogo').src=LOGO;
 $('#bk').onclick=books;$('#sv').onclick=saved;
 const rl=()=>{$('#role').textContent=ADMIN?'Admin: ON (logout)':'Admin login';$('#ap').style.display=ADMIN?'':'none'};rl();$('#ap').onclick=admin;
 $('#role').onclick=async()=>{if(ADMIN)ADMIN=false;else{let p=null;try{p=localStorage.getItem('rdpin')}catch(e){}if(!p){p=await dq('First time: set your Admin PIN (at least 4 characters)','','w');if(!p||p.length<4)return;try{localStorage.setItem('rdpin',p)}catch(e){}}else if(await dq('Admin PIN','','w')!==p)return;ADMIN=true}rl();sel?show(sel):home()};
-home();
+async function rdBoot() {
+  let state = {};
+  try {
+    state = await RD_CLOUD.fetchState();
+    RD_CLOUD.online = true;
+    RD_CLOUD.setStatus('Cloud: connected', '#166534');
+  } catch (e) {
+    RD_CLOUD.online = false;
+    RD_CLOUD.setStatus('Cloud offline — using this device copy', '#b91c1c');
+  }
+  const hasCloud = RD_CLOUD.KEYS.some(k => Object.prototype.hasOwnProperty.call(state, k));
+  if (hasCloud) {
+    if (Array.isArray(state.rdp1)) D = state.rdp1;
+    if (state.rdpa && typeof state.rdpa === 'object') AN = state.rdpa;
+    if (Array.isArray(state.rdpb)) BK = state.rdpb;
+    if (Array.isArray(state.rdpu)) U = state.rdpu;
+    if (Array.isArray(state.rdps)) SV = state.rdps;
+    if (Array.isArray(state.rdpr)) REQ = state.rdpr;
+    if (state.rdpp && typeof state.rdpp === 'object') PSET = Object.assign(PSET, state.rdpp);
+    if (typeof state.rdpq === 'string') QR = state.rdpq;
+    try { const c = localStorage.getItem('rdpc'); if (c && Array.isArray(U)) CU = U.find(u => u && u.e === c) || null; } catch (e) {}
+  } else {
+    const local = {};
+    RD_CLOUD.KEYS.forEach(k => {
+      try {
+        const raw = localStorage.getItem(k);
+        if (raw !== null) local[k] = (k === 'rdpq') ? raw : JSON.parse(raw);
+      } catch (e) {}
+    });
+    const hadLocalContent = Object.keys(local).length > 0;
+    if (Array.isArray(local.rdp1)) {
+      D = local.rdp1;
+      promote(); merge();
+      local.rdp1 = D;
+    } else {
+      promote(); merge();
+      local.rdp1 = D;
+    }
+    if (!local.rdpa) local.rdpa = AN;
+    if (!Array.isArray(local.rdpb)) local.rdpb = BK;
+    if (!Array.isArray(local.rdpu)) local.rdpu = U;
+    if (!Array.isArray(local.rdps)) local.rdps = SV;
+    if (!Array.isArray(local.rdpr)) local.rdpr = REQ;
+    if (!local.rdpp) local.rdpp = PSET;
+    if (typeof local.rdpq !== 'string') local.rdpq = QR;
+    AN = local.rdpa; BK = local.rdpb; U = local.rdpu; SV = local.rdps; REQ = local.rdpr;
+    PSET = Object.assign(PSET, local.rdpp); QR = local.rdpq;
+    RD_CLOUD.mem = Object.assign(RD_CLOUD.mem, local);
+    RD_CLOUD.mem.rdp1 = D;
+    RD_CLOUD.booting = false;
+    if (hadLocalContent) {
+      try {
+        await RD_CLOUD.push(local);
+        RD_CLOUD.online = true;
+        RD_CLOUD.setStatus('Cloud: saved', '#166534');
+        RD_CLOUD.KEYS.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+        try { localStorage.removeItem('rdpv'); } catch (e) {}
+        try { localStorage.setItem('rdp_cloud_migrated', '1'); } catch (e) {}
+      } catch (e) {
+        RD_CLOUD.online = false;
+        RD_CLOUD.setStatus('Cloud save failed: ' + ((e && e.message) || 'error'), '#b91c1c');
+      }
+    } else {
+      RD_CLOUD.setStatus('Cloud: empty — ready', '#166534');
+    }
+  }
+  RD_CLOUD.booting = false;
+  try { const c = localStorage.getItem('rdpc'); if (c && Array.isArray(U)) CU = U.find(u => u && u.e === c) || null; } catch (e) {}
+  if (sel && by(sel)) show(sel); else home();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && RD_CLOUD) RD_CLOUD.flush(); });
+rdBoot();
 </script>
 <script>
 (function nkPartnerBridge(){
