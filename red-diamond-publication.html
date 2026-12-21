@@ -778,6 +778,68 @@ $('#hlogo').src=LOGO;
 $('#bk').onclick=books;$('#sv').onclick=saved;
 const rl=()=>{$('#role').textContent=ADMIN?'Admin: ON (logout)':'Admin login';$('#ap').style.display=ADMIN?'':'none'};rl();$('#ap').onclick=admin;
 $('#role').onclick=async()=>{if(ADMIN)ADMIN=false;else{let p=null;try{p=localStorage.getItem('rdpin')}catch(e){}if(!p){p=await dq('First time: set your Admin PIN (at least 4 characters)','','w');if(!p||p.length<4)return;try{localStorage.setItem('rdpin',p)}catch(e){}}else if(await dq('Admin PIN','','w')!==p)return;ADMIN=true}rl();sel?show(sel):home()};
+function rdPathOf(n, byId) {
+  const parts = [];
+  let cur = n, guard = 0;
+  while (cur && guard++ < 60) {
+    parts.unshift(cur.t);
+    cur = cur.p ? byId.get(cur.p) : null;
+  }
+  return parts.join('>');
+}
+function rdMergeList(cloudList, localList, idFn) {
+  const out = Array.isArray(cloudList) ? cloudList.slice() : [];
+  const seen = new Map(out.map(x => [idFn(x), x]));
+  (Array.isArray(localList) ? localList : []).forEach(x => {
+    if (!x) return;
+    const k = idFn(x);
+    const have = seen.get(k);
+    if (!have) { out.push(x); seen.set(k, x); return; }
+    const lt = Number(x.u || x.t || 0), ct = Number(have.u || have.t || 0);
+    if (lt > ct || ((!have.c || !String(have.c).replace(/<[^>]+>/g, '').trim()) && x.c)) {
+      Object.assign(have, x);
+    }
+  });
+  return out;
+}
+function rdMergeTrees(cloudNodes, localNodes) {
+  const out = Array.isArray(cloudNodes) ? cloudNodes.slice() : [];
+  const locals = Array.isArray(localNodes) ? localNodes : [];
+  const localById = new Map(locals.map(n => [n.id, n]));
+  const cloudByPath = new Map();
+  const refreshPaths = () => {
+    const byId = new Map(out.map(x => [x.id, x]));
+    cloudByPath.clear();
+    out.forEach(n => cloudByPath.set(rdPathOf(n, byId), n));
+  };
+  refreshPaths();
+  locals.forEach(local => {
+    const key = rdPathOf(local, localById);
+    const cloudNode = cloudByPath.get(key);
+    if (cloudNode) {
+      const lt = Number(local.u || 0), ct = Number(cloudNode.u || 0);
+      const localHas = !!(local.c && String(local.c).replace(/<[^>]+>/g, '').trim());
+      const cloudHas = !!(cloudNode.c && String(cloudNode.c).replace(/<[^>]+>/g, '').trim());
+      if (local.d) cloudNode.d = 1;
+      if (localHas && (!cloudHas || lt >= ct)) { cloudNode.c = local.c; cloudNode.u = local.u || Date.now(); }
+      if ((local.im || []).length > (cloudNode.im || []).length) cloudNode.im = local.im;
+      if (local.dt && !cloudNode.dt) cloudNode.dt = local.dt;
+      if (local.ac && !cloudNode.ac) cloudNode.ac = local.ac;
+      if (local.pf && !cloudNode.pf) cloudNode.pf = local.pf;
+      if ((local.v || []).length > (cloudNode.v || []).length) cloudNode.v = local.v;
+    } else {
+      const parentLocal = local.p ? localById.get(local.p) : null;
+      const parentKey = parentLocal ? rdPathOf(parentLocal, localById) : '';
+      const cloudParent = cloudByPath.get(parentKey);
+      const copy = JSON.parse(JSON.stringify(local));
+      copy.id = uid();
+      copy.p = cloudParent ? cloudParent.id : null;
+      out.push(copy);
+      refreshPaths();
+    }
+  });
+  return out;
+}
 async function rdBoot() {
   let state = {};
   try {
@@ -798,6 +860,56 @@ async function rdBoot() {
     if (Array.isArray(state.rdpr)) REQ = state.rdpr;
     if (state.rdpp && typeof state.rdpp === 'object') PSET = Object.assign(PSET, state.rdpp);
     if (typeof state.rdpq === 'string') QR = state.rdpq;
+    const local = {};
+    RD_CLOUD.KEYS.forEach(k => {
+      try {
+        const raw = localStorage.getItem(k);
+        if (raw !== null) local[k] = (k === 'rdpq') ? raw : JSON.parse(raw);
+      } catch (e) {}
+    });
+    const updates = {};
+    if (Array.isArray(local.rdp1)) {
+      const merged = rdMergeTrees(D, local.rdp1);
+      if (JSON.stringify(merged) !== JSON.stringify(D)) { D = merged; updates.rdp1 = D; }
+    }
+    if (local.rdpa && typeof local.rdpa === 'object') {
+      let changed = false;
+      Object.keys(local.rdpa).forEach(k => {
+        if (!AN[k]) { AN[k] = local.rdpa[k]; changed = true; }
+        else if (Array.isArray(local.rdpa[k]) && Array.isArray(AN[k]) && local.rdpa[k].length > AN[k].length) { AN[k] = local.rdpa[k]; changed = true; }
+      });
+      if (changed) updates.rdpa = AN;
+    }
+    const mergedBooks = rdMergeList(BK, local.rdpb, x => x.sid || x.title || x.id);
+    if (JSON.stringify(mergedBooks) !== JSON.stringify(BK)) { BK = mergedBooks; updates.rdpb = BK; }
+    const mergedUsers = rdMergeList(U, local.rdpu, x => x.e);
+    if (JSON.stringify(mergedUsers) !== JSON.stringify(U)) { U = mergedUsers; updates.rdpu = U; }
+    const mergedSaved = rdMergeList(SV, local.rdps, x => x.id);
+    if (JSON.stringify(mergedSaved) !== JSON.stringify(SV)) { SV = mergedSaved; updates.rdps = SV; }
+    const mergedReqs = rdMergeList(REQ, local.rdpr, x => x.id);
+    if (JSON.stringify(mergedReqs) !== JSON.stringify(REQ)) { REQ = mergedReqs; updates.rdpr = REQ; }
+    if (local.rdpp && typeof local.rdpp === 'object') {
+      Object.keys(local.rdpp).forEach(k => { if (!(k in PSET)) PSET[k] = local.rdpp[k]; });
+    }
+    if (typeof local.rdpq === 'string' && !QR) { QR = local.rdpq; updates.rdpq = QR; }
+    if (Object.keys(updates).length) {
+      RD_CLOUD.mem = Object.assign(RD_CLOUD.mem, updates);
+      RD_CLOUD.booting = false;
+      try {
+        await RD_CLOUD.push(updates);
+        RD_CLOUD.setStatus('Cloud: merged', '#166534');
+        RD_CLOUD.KEYS.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+        try { localStorage.removeItem('rdpv'); } catch (e) {}
+        try { localStorage.setItem('rdp_cloud_migrated', '1'); } catch (e) {}
+      } catch (e) {
+        RD_CLOUD.online = false;
+        RD_CLOUD.setStatus('Cloud merge failed: ' + ((e && e.message) || 'error'), '#b91c1c');
+      }
+    } else if (Object.keys(local).length) {
+      RD_CLOUD.KEYS.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      try { localStorage.removeItem('rdpv'); } catch (e) {}
+      try { localStorage.setItem('rdp_cloud_migrated', '1'); } catch (e) {}
+    }
     try { const c = localStorage.getItem('rdpc'); if (c && Array.isArray(U)) CU = U.find(u => u && u.e === c) || null; } catch (e) {}
   } else {
     const local = {};
